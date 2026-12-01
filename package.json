@@ -101,7 +101,7 @@
     "filelist": ">=2.0.2",
     "postcss-selector-parser": ">=7.1.6",
     "minimatch": ">=11.0.3 <12.0.0",
-    "glob": ">=14.0.3 <15.0.0",
+    "glob": ">=14.0.7 <15.0.0",
     "openapi-typescript": {
       "typescript": "$typescript"
     }
