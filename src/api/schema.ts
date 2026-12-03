@@ -3303,6 +3303,7 @@ export interface components {
              * @example false
              */
             isAdmin?: boolean;
+            defaultFlightTimeMethod?: components["schemas"]["FlightTimeMethod"];
             /**
              * @description User's preferred time display format. "hm" for hours and minutes (1h 30m), "decimal" for decimal hours (1.5h).
              * @default hm
@@ -3686,7 +3687,7 @@ export interface components {
              */
             isMultiPilot: boolean;
             /**
-             * @description Aircraft class (e.g., SEP_LAND, MEP_LAND, TMG, GLIDER, ULTRALIGHT, or any custom value). Matched case-insensitively against class rating types for currency.
+             * @description Aircraft class, free text. Well-known values are SEP_LAND, SEP_SEA, MEP_LAND and MEP_SEA (piston); SET_LAND, SET_SEA, MET_LAND and MET_SEA (turboprop); SEJ_LAND and MEJ_LAND (jet); TMG, GLIDER, ULTRALIGHT and GYROPLANE. Any other value is kept as a custom class. Matched case-insensitively against class rating types for currency. A class starting with ME is logged as single-pilot multi-engine time.
              * @example SEP_LAND
              */
             aircraftClass?: string | null;
@@ -3800,7 +3801,7 @@ export interface components {
              */
             isMultiPilot: boolean;
             /**
-             * @description Aircraft class (e.g., SEP_LAND, MEP_LAND, TMG, GLIDER, ULTRALIGHT, or any custom value). Matched case-insensitively against class rating types for currency.
+             * @description Aircraft class, free text. Well-known values are SEP_LAND, SEP_SEA, MEP_LAND and MEP_SEA (piston); SET_LAND, SET_SEA, MET_LAND and MET_SEA (turboprop); SEJ_LAND and MEJ_LAND (jet); TMG, GLIDER, ULTRALIGHT and GYROPLANE. Any other value is kept as a custom class. Matched case-insensitively against class rating types for currency. A class starting with ME is logged as single-pilot multi-engine time.
              * @example SEP_LAND
              */
             aircraftClass?: string | null;
@@ -3873,7 +3874,7 @@ export interface components {
              */
             isMultiPilot?: boolean;
             /**
-             * @description Aircraft class (e.g., SEP_LAND, MEP_LAND, TMG, GLIDER, ULTRALIGHT, or any custom value). Matched case-insensitively against class rating types for currency.
+             * @description Aircraft class, free text. Well-known values are SEP_LAND, SEP_SEA, MEP_LAND and MEP_SEA (piston); SET_LAND, SET_SEA, MET_LAND and MET_SEA (turboprop); SEJ_LAND and MEJ_LAND (jet); TMG, GLIDER, ULTRALIGHT and GYROPLANE. Any other value is kept as a custom class. Matched case-insensitively against class rating types for currency. A class starting with ME is logged as single-pilot multi-engine time.
              * @example SEP_LAND
              */
             aircraftClass?: string | null;
@@ -4027,7 +4028,27 @@ export interface components {
              */
             recencyLapsesOn?: string | null;
         };
+        /**
+         * @description Selected duration source: block uses off/on-block timestamps, Hobbs uses meter readings, and Entered (manual) uses manualTotalTime. An explicit manualTotalTime is authoritative without removing saved observations. An omitted create method uses block when block times are supplied, otherwise it uses the user's default. An omitted update method keeps the saved method. Legacy records without a method are block flights. Preference changes never recalculate existing flights. FSTD sessions use block and reject Hobbs or manual flight time sources.
+         * @default block
+         * @enum {string}
+         */
+        FlightTimeMethod: "block" | "hobbs" | "manual";
+        /**
+         * @description Original Hobbs meter reading in integer tenths of an hour (15234 means 1523.4 hours). Hobbs calculation requires both readings and end greater than start. Total minutes equal (end minus start) times 6 unless an explicit manualTotalTime override is present. Observations survive method changes. Optional block timestamps never override a Hobbs total.
+         * @example 15234
+         */
+        HobbsReadingTenths: number;
         Flight: {
+            /** @description True when picTime is independently entered; otherwise derived from crew roles. */
+            picTimeOverride?: boolean;
+            /** @description True when dualTime is independently entered; otherwise derived from crew roles. */
+            dualTimeOverride?: boolean;
+            /** @description Explicit recorded duration in integer minutes. Required for the Entered (`manual`) source; when present on block or Hobbs entries, overrides calculation until explicitly cleared. Original source observations are retained. */
+            manualTotalTime?: number;
+            flightTimeMethod?: components["schemas"]["FlightTimeMethod"];
+            hobbsStartTenths?: components["schemas"]["HobbsReadingTenths"];
+            hobbsEndTenths?: components["schemas"]["HobbsReadingTenths"];
             /**
              * Format: uuid
              * @example 770e8400-e29b-41d4-a716-446655440002
@@ -4383,8 +4404,11 @@ export interface components {
          * @description Creates either a flight or an FSTD (simulator) session.
          *
          *     For a flight (`isSimulator` absent or false) `aircraftReg`, `departureIcao`,
-         *     `arrivalIcao`, `offBlockTime`, `onBlockTime` and `landings` are all required;
-         *     omitting any of them returns 400.
+         *     `arrivalIcao` and `landings` are required. Block flights also require
+         *     `offBlockTime` and `onBlockTime`; Hobbs flights require `hobbsStartTenths`
+         *     and `hobbsEndTenths` instead. An explicit `manualTotalTime` makes source observations
+         *     optional. Entered (`manual`) flights always require `manualTotalTime`.
+         *     Missing required fields or invalid readings return 400.
          *
          *     For an FSTD session (`isSimulator: true`) they must be omitted — a training
          *     device is not flown between places and has no block times. The session
@@ -4392,6 +4416,11 @@ export interface components {
          *     summed into flight time (EASA AMC1 FCL.050 Cols 20-22).
          */
         FlightCreate: {
+            /** @description Explicit recorded duration in integer minutes. Required for the Entered (`manual`) source; when present on block or Hobbs entries, overrides calculation until explicitly cleared. Original source observations are retained. */
+            manualTotalTime?: number;
+            flightTimeMethod?: components["schemas"]["FlightTimeMethod"];
+            hobbsStartTenths?: components["schemas"]["HobbsReadingTenths"];
+            hobbsEndTenths?: components["schemas"]["HobbsReadingTenths"];
             /**
              * Format: date
              * @example 2026-01-30
@@ -4424,13 +4453,13 @@ export interface components {
             arrivalIcao?: string;
             /**
              * Format: time
-             * @description Off-block time (chocks off / engine start) in UTC. Required for a flight, rejected for an FSTD session.
+             * @description Off-block time (chocks off / engine start) in UTC. Required for block flights, optional for Hobbs/manual flights, rejected for an FSTD session.
              * @example 14:15:00
              */
             offBlockTime?: string;
             /**
              * Format: time
-             * @description On-block time (chocks on / engine shutdown) in UTC. Required for a flight, rejected for an FSTD session.
+             * @description On-block time (chocks on / engine shutdown) in UTC. Required for block flights, optional for Hobbs/manual flights, rejected for an FSTD session.
              * @example 16:55:00
              */
             onBlockTime?: string;
@@ -4447,20 +4476,18 @@ export interface components {
              */
             arrivalTime?: string;
             /**
-             * @description Total block time in minutes calculated from offBlockTime and onBlockTime. Always 0 for an FSTD session. This field is computed by the server and should not be provided by the client.
+             * @description Recorded total flight time in integer minutes, calculated from the selected method. Always 0 for an FSTD session. Computed by the server on create.
              * @example 150
              */
             readonly totalTime?: number;
-            /**
-             * @description Pilot-in-command time in minutes. Computed by server — equals totalTime when isPic is true, 0 otherwise. On a flight logged as both PIC and dual it equals dualTime.
-             * @example 150
-             */
+            /** @description Calculated PIC minutes. Use overridePicTime for an explicit credit. */
             readonly picTime?: number;
-            /**
-             * @description Dual instruction time in minutes. Computed by server — equals totalTime when isDual is true, 0 otherwise.
-             * @example 0
-             */
+            /** @description Explicit PIC credit in minutes. Omit for crew-based calculation. Bounded by totalTime. */
+            overridePicTime?: number;
+            /** @description Calculated dual received minutes. Use overrideDualTime for an explicit credit. */
             readonly dualTime?: number;
+            /** @description Explicit dual received credit in minutes. Omit for crew-based calculation. Bounded by totalTime. */
+            overrideDualTime?: number;
             /**
              * @default 0
              * @example 60
@@ -4542,6 +4569,22 @@ export interface components {
             crewMembers?: components["schemas"]["FlightCrewMemberInput"][];
         };
         FlightUpdate: {
+            /**
+             * @description Required when removing clock evidence from a non-block entry. Preserve explicitly retains recorded night and event splits; recalculate resets only automatic values.
+             * @enum {string}
+             */
+            clockTimePolicy?: "preserve" | "recalculate";
+            /** @description Independent pic credit in minutes; null restores crew-based calculation. Each credit is bounded by totalTime and may overlap the other explicitly entered credit. */
+            overridePicTime?: number | null;
+            /** @description Independent dual credit in minutes; null restores crew-based calculation. Each credit is bounded by totalTime and may overlap the other explicitly entered credit. */
+            overrideDualTime?: number | null;
+            /** @description Explicit recorded duration in integer minutes. Null restores calculation from the saved source. A conflicting totalTime cannot be supplied with a new non-null manualTotalTime. */
+            manualTotalTime?: number | null;
+            flightTimeMethod?: components["schemas"]["FlightTimeMethod"];
+            /** @description Hobbs start reading in tenths of an hour; null explicitly clears the observation. Method changes alone retain it. */
+            hobbsStartTenths?: number | null;
+            /** @description Hobbs end reading in tenths of an hour; null explicitly clears the observation. Method changes alone retain it. */
+            hobbsEndTenths?: number | null;
             /** Format: date */
             date?: string;
             aircraftReg?: string;
@@ -5826,13 +5869,16 @@ export interface components {
              *     than the rating's own class — EASA LAPL(A) pools every aeroplane class and TMG
              *     (FCL.140.A); a license holding both SEP_LAND and TMG ratings pools those two
              *     (FCL.740.A(b)(1)); a GLIDER rating and an SPL TMG rating count flight time on
-             *     GLIDER and TMG (SFCL.160(a)(1), (b)(1)).
+             *     GLIDER and TMG (SFCL.160(a)(1), (b)(1)); an FAA airplane class rating counts piston,
+             *     turboprop and jet aircraft of the same engine count and surface (14 CFR 61.57(a)/(b)), so
+             *     SEP_LAND also counts SET_LAND and SEJ_LAND, and MEP_SEA also counts MET_SEA. Items are
+             *     aircraft classes, which need not be class rating types.
              * @example [
              *       "SEP_LAND",
              *       "TMG"
              *     ]
              */
-            countedClasses?: components["schemas"]["ClassType"][];
+            countedClasses?: string[];
             /**
              * @description Ultralight kinds whose flights also count toward this rating, present only when any do.
              *     EASA LAPL(A) recency and SEP/TMG revalidation credit THREE_AXIS (as SEP_LAND) and
@@ -6000,7 +6046,14 @@ export interface components {
          */
         ImportFormat: "CSV" | "FOREFLIGHT_CSV" | "NINERLOG_CSV" | "LOGTEN_CSV" | "MYFLIGHTBOOK_CSV" | "CAPZLOG_CSV" | "FLYLOG_CSV" | "WADER_CSV" | "VEREINSFLIEGER_CSV" | "VEREINSFLIEGER_EXTENDED_CSV" | "SKYDEMON_CSV" | "WEB_LOGBOOK_CSV" | "EASA_CSV" | "FAA_CSV" | "XLS" | "XLSX";
         /**
-         * @description Target flight log field for column mapping.
+         * @description Target flight log field for column mapping. hobbsStart and hobbsEnd
+         *     accept decimal meter hours with at most one decimal place (dot or comma).
+         *     A pair of readings defaults the imported row to Hobbs; a mapped manualTotalTime
+         *     defaults it to manual; otherwise an omitted method means block, independent
+         *     of the user's entry preference. Calculated totals win by default; choose a totalTimePolicy to review or preserve conflicts. Source observations survive method changes.
+         *     manualTotalTime, picTime and dualTime accept duration values. Optional
+         *     picTimeOverride/dualTimeOverride flags retain automatic-versus-entered state;
+         *     false ignores the corresponding value, true retains even an explicit zero.
          *
          *     A `nightTime` or `crossCountryTime` column is stored as the pilot's
          *     own value with the matching override flag set (capped at block time)
@@ -6022,7 +6075,7 @@ export interface components {
          *     Use `ignore` to skip a column during import.
          * @enum {string}
          */
-        ImportField: "date" | "aircraftReg" | "aircraftType" | "departureIcao" | "arrivalIcao" | "offBlockTime" | "onBlockTime" | "departureTime" | "arrivalTime" | "totalTime" | "isPic" | "isDual" | "nightTime" | "crossCountryTime" | "ifrTime" | "landingsDay" | "landingsNight" | "landingsTotal" | "remarks" | "route" | "approachesCount" | "holds" | "isIpc" | "isFlightReview" | "actualInstrumentTime" | "simulatedInstrumentTime" | "instructorName" | "instructorComments" | "dualGivenTime" | "person1" | "person2" | "person3" | "person4" | "person5" | "person6" | "ignore";
+        ImportField: "date" | "aircraftReg" | "aircraftType" | "departureIcao" | "arrivalIcao" | "offBlockTime" | "onBlockTime" | "departureTime" | "arrivalTime" | "flightTimeMethod" | "picTime" | "dualTime" | "picTimeOverride" | "dualTimeOverride" | "manualTotalTime" | "hobbsStart" | "hobbsEnd" | "totalTime" | "isPic" | "isDual" | "nightTime" | "crossCountryTime" | "ifrTime" | "landingsDay" | "landingsNight" | "landingsTotal" | "remarks" | "route" | "approachesCount" | "holds" | "isIpc" | "isFlightReview" | "actualInstrumentTime" | "simulatedInstrumentTime" | "instructorName" | "instructorComments" | "dualGivenTime" | "person1" | "person2" | "person3" | "person4" | "person5" | "person6" | "ignore";
         /**
          * @description One logbook export format NinerLog knows how to read, together with the
          *     steps for getting that file out of the source application.
@@ -6086,10 +6139,44 @@ export interface components {
              */
             dateFormat?: string;
             /**
+             * @description Explicit units for numeric duration cells. Auto preserves legacy parsing; meter readings always use decimal hours.
+             * @enum {string}
+             */
+            durationUnit?: "auto" | "decimal_hours" | "minutes";
+            /**
+             * @description Resolve a supplied total that differs from its source. Calculated uses the source by default; review rejects conflicts; recorded retains the supplied total as an explicit override.
+             * @default calculated
+             * @enum {string}
+             */
+            totalTimePolicy: "review" | "recorded" | "calculated";
+            /**
              * @description Time parsing format. Only relevant for time fields.
              * @example 15:04
              */
             timeFormat?: string;
+            /**
+             * @description How a bare number in a duration column is read. Only relevant for
+             *     duration fields (`totalTime`, `isDual`, `nightTime`,
+             *     `crossCountryTime`, `ifrTime`, `actualInstrumentTime`,
+             *     `simulatedInstrumentTime`, `dualGivenTime`).
+             *     `H:MM` ("1:18") and suffixed ("1h 18m", "1.3h") values read the
+             *     same under every option.
+             *     - `decimal`: decimal hours; a whole number is whole hours ("2" is
+             *       120 minutes, "1.3" is 78, "1,5" is 90)
+             *     - `minutes`: whole minutes ("90" is 90 minutes); a fraction is an
+             *       error
+             *     - `auto` (default): when every non-empty cell in the column is a
+             *       bare number and at least one has a fraction, the column is read
+             *       as `decimal`; otherwise a whole number is minutes and a fraction
+             *       is decimal hours
+             *
+             *     The upload response suggests `decimal` for a duration column whose
+             *     cells match that pattern across the whole file.
+             * @default auto
+             * @example decimal
+             * @enum {string}
+             */
+            durationFormat: "auto" | "decimal" | "minutes";
             /**
              * @description String value that maps to boolean `true` (e.g. "Yes", "X", "1"). Only relevant for isPic / isDual.
              * @example X
@@ -6605,6 +6692,15 @@ export interface components {
         };
         /** @description A flight as written to a backup: the stored columns of the flight, its crew and its approaches. The flight id is kept on restore when nothing holds it and reassigned otherwise; the other identifiers are reassigned. */
         BackupFlight: {
+            /** @description True when picTime is independently entered; otherwise derived from crew roles. */
+            picTimeOverride?: boolean;
+            /** @description True when dualTime is independently entered; otherwise derived from crew roles. */
+            dualTimeOverride?: boolean;
+            /** @description Explicit recorded duration in integer minutes. Required for the Entered (`manual`) source; when present on block or Hobbs entries, overrides calculation until explicitly cleared. Original source observations are retained. */
+            manualTotalTime?: number;
+            flightTimeMethod?: components["schemas"]["FlightTimeMethod"];
+            hobbsStartTenths?: components["schemas"]["HobbsReadingTenths"];
+            hobbsEndTenths?: components["schemas"]["HobbsReadingTenths"];
             /**
              * Format: uuid
              * @example 770e8400-e29b-41d4-a716-446655440002
@@ -9797,6 +9893,7 @@ export interface operations {
                     email?: string;
                     /** @description Current password. Required when changing the email address. The new address is marked unverified and a verification link is sent to it before it is trusted again. */
                     currentPassword?: string;
+                    defaultFlightTimeMethod?: components["schemas"]["FlightTimeMethod"];
                     /**
                      * @description Preferred time display format
                      * @enum {string}
