@@ -99,15 +99,15 @@ describe('decimal logbook entry', () => {
     change(/^simulated instrument/i, '.5');
     submit();
     await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
-    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ flightTimeMethod:'manual', manualTotalTime:90, picTime:66, dualTime:90, simulatedInstrumentTime:30 });
+    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ flightTimeMethod:'manual', manualTotalTime:90, overridePicTime:66, overrideDualTime:90, simulatedInstrumentTime:30 });
     expect(create.mutateAsync.mock.calls[0][0].offBlockTime).toBeUndefined();
   });
   it('accepts comma decimal hours and explicit zero credit', async () => {
     useAuthStore.getState().updateUser({ decimalSeparator:'comma' });
     renderForm(); fillRequired(); change(/^total flight time/i,'1,5'); change(/^pic(?: time)?$/i,'0');
     submit(); await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
-    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({manualTotalTime:90,picTime:0});
-    expect(create.mutateAsync.mock.calls[0][0]).not.toHaveProperty('dualTime');
+    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({manualTotalTime:90,overridePicTime:0});
+    expect(create.mutateAsync.mock.calls[0][0]).not.toHaveProperty('overrideDualTime');
   });
   it('focus and blur preserve an existing 83-minute duration exactly', async () => {
     vi.spyOn(flights,'useFlight').mockReturnValue({data:{...existing,flightTimeMethod:'manual',manualTotalTime:83,totalTime:83,hobbsStartTenths:undefined,hobbsEndTenths:undefined,picTime:66,picTimeOverride:true}} as never);
@@ -117,13 +117,13 @@ describe('decimal logbook entry', () => {
     change(/^remarks/i,'Changed'); submit();
     await waitFor(() => expect(update.mutateAsync).toHaveBeenCalledOnce());
     expect(update.mutateAsync.mock.calls[0][0].data).not.toHaveProperty('manualTotalTime');
-    expect(update.mutateAsync.mock.calls[0][0].data.picTime).toBe(66);
+    expect(update.mutateAsync.mock.calls[0][0].data.overridePicTime).toBe(66);
   });
   it('clearing a saved credit restores automatic calculation', async () => {
     vi.spyOn(flights,'useFlight').mockReturnValue({data:{...existing,picTime:66,picTimeOverride:true}} as never);
     renderForm('f1'); change(/^pic(?: time)?$/i,''); submit();
     await waitFor(() => expect(update.mutateAsync).toHaveBeenCalledOnce());
-    expect(update.mutateAsync.mock.calls[0][0].data.picTime).toBeNull();
+    expect(update.mutateAsync.mock.calls[0][0].data.overridePicTime).toBeNull();
   });
   it.each(['block', 'hobbs', 'manual'] as const)('%s keeps pilot credit separate from the source and instrument fields', (method) => {
     renderForm(); change(/flight time tracking method/i, method);
@@ -166,7 +166,7 @@ describe('decimal logbook entry', () => {
     change(/aircraft type/i,'C172'); change(/fstd.*type|device type/i,'FNPT II');
     change(/session.*time|simulated flight time/i,'1.5'); submit();
     await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
-    expect(create.mutateAsync.mock.calls[0][0]).not.toHaveProperty('picTime');
+    expect(create.mutateAsync.mock.calls[0][0]).not.toHaveProperty('overridePicTime');
   });
 
 });
@@ -215,6 +215,6 @@ describe('source authority refinements', () => {
     change(/^simulated instrument/i, '1.1'); change(/^actual instrument/i, '0.0');
     submit();
     await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
-    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ aircraftReg: 'N5156CH', aircraftType: '172S', manualTotalTime: 90, picTime: 90, dualTime: 90, nightTime: 0, actualInstrumentTime: 0, simulatedInstrumentTime: 66 });
+    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ aircraftReg: 'N5156CH', aircraftType: '172S', manualTotalTime: 90, overridePicTime: 90, overrideDualTime: 90, nightTime: 0, actualInstrumentTime: 0, simulatedInstrumentTime: 66 });
   });
 });

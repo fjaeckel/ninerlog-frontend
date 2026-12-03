@@ -105,7 +105,7 @@ export default function ImportPage() {
     try {
       const data = await upload.mutateAsync(file);
       setUploadData(data);
-      setMappings((data.suggestedMappings || []).map((m) => !data.detectedTemplate && DURATION_FIELDS.has(m.targetField) ? { ...m, durationUnit: 'decimal_hours' } : m));
+      setMappings(data.suggestedMappings ?? []);
       setStep('mapping');
     } catch (err: any) {
       setError(err.message || t('uploadFailed'));
@@ -125,10 +125,10 @@ export default function ImportPage() {
       const existing = prev.find((m) => m.sourceColumn === sourceColumn);
       if (existing) {
         return prev.map((m) =>
-          m.sourceColumn === sourceColumn ? { ...m, targetField: targetField as any } : m
+          m.sourceColumn === sourceColumn ? { ...m, targetField: targetField as ImportColumnMapping['targetField'] } : m
         );
       }
-      return [...prev, { sourceColumn, targetField: targetField as any }];
+      return [...prev, { sourceColumn, targetField: targetField as ImportColumnMapping['targetField'], durationFormat: 'auto', totalTimePolicy: 'calculated' }];
     });
   };
 
@@ -142,7 +142,7 @@ export default function ImportPage() {
     try {
       const data = await preview.mutateAsync({
         uploadToken: uploadData.uploadToken,
-        mappings: mappings.filter((m) => m.targetField !== 'ignore').map((m) => m.targetField === 'totalTime' ? { ...m, totalTimePolicy: m.totalTimePolicy ?? 'review' } : m),
+        mappings: mappings.filter((m) => m.targetField !== 'ignore'),
         skipDuplicates: true,
       });
       setPreviewData(data);
@@ -330,8 +330,8 @@ export default function ImportPage() {
                       ))}
                     </select>
                     {mapping && DURATION_FIELDS.has(mapping.targetField) && <select
-                      aria-label={t('durationUnits.column', { column: col })} value={mapping.durationUnit ?? 'auto'}
-                      onChange={(e) => updateMappingOptions(col, { durationUnit: e.target.value as ImportColumnMapping['durationUnit'] })} className="input text-sm w-48">
+                      aria-label={t('durationUnits.column', { column: col })} value={mapping.durationUnit ?? (mapping.durationFormat === 'decimal' ? 'decimal_hours' : mapping.durationFormat ?? 'auto')}
+                      onChange={(e) => updateMappingOptions(col, { durationUnit: e.target.value as ImportColumnMapping['durationUnit'], durationFormat: 'auto' })} className="input text-sm w-48">
                       <option value="auto">{t('durationUnits.auto')}</option>
                       <option value="decimal_hours">{t('durationUnits.decimal')}</option>
                       <option value="minutes">{t('durationUnits.minutes')}</option>
@@ -345,7 +345,7 @@ export default function ImportPage() {
                       <option value="2/1/2006">DD/MM/YYYY</option>
                       <option value="2006-01-02">YYYY-MM-DD</option>
                     </select>}
-                    {mapping?.targetField === 'totalTime' && <select aria-label={t('durationUnits.conflictColumn', { column: col })} value={mapping.totalTimePolicy ?? 'review'}
+                    {mapping?.targetField === 'totalTime' && <select aria-label={t('durationUnits.conflictColumn', { column: col })} value={mapping.totalTimePolicy ?? 'calculated'}
                       onChange={(e) => updateMappingOptions(col, { totalTimePolicy: e.target.value as ImportColumnMapping['totalTimePolicy'] })} className="input text-sm w-full sm:w-64">
                       <option value="review">{t('durationUnits.review')}</option>
                       <option value="recorded">{t('durationUnits.recorded')}</option>

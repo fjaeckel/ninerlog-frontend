@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 import { useCreateFlight, useFlight, useFlights } from '../../hooks/useFlights';
 import { useAircraft, useCreateAircraft } from '../../hooks/useAircraft';
+import { useLicenses } from '../../hooks/useLicenses';
 import { useCreateContact } from '../../hooks/useContacts';
 import { formatDuration, blockMinutes, type TimeDisplayFormat } from '../../lib/duration';
 import { parseHobbsReading, formatHobbsReading, hobbsMinutes } from '../../lib/hobbs';
@@ -18,9 +19,11 @@ import { useAuthStore } from '../../stores/authStore';
 import { isCanonicalTime, type ClockFormat } from '../../lib/timeOfDay';
 import { TimeOfDayInput } from '../ui/TimeOfDayInput';
 import type { Aircraft } from '../../hooks/useAircraft';
+import { coversDate, hasRegistration, resolveAircraft, todayUtc } from '../../lib/aircraftValidity';
 import type { CrewRole, FlightCrewMemberInput } from '../../types/api';
 import { CrewEditor } from './CrewEditor';
 import { crewDerivedNames, toCrewInputs } from './crewRoles';
+import { picWhileDualPayload, receivesInstruction, showPicWhileDual } from './picWhileDual';
 import { useCorrectableFlightUpdate } from '../logbook/useCorrectableFlightUpdate';
 import { logbookErrorMessage } from '../../lib/logbookErrors';
 import { revisionFieldLabelKey } from '../../lib/flightRevisions';
@@ -91,6 +94,7 @@ const flightSchema = z.object({
   isIpc: z.boolean(),
   isFlightReview: z.boolean(),
   isProficiencyCheck: z.boolean(),
+  picWhileDual: z.boolean(),
   launchMethod: z.string().optional().or(z.literal('')),
   // Phase 6c regulatory compliance fields
   picName: z.string().optional().or(z.literal('')),
@@ -147,6 +151,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   const { data: existingFlight } = useFlight(flightId || '');
   const isLocked = !!existingFlight?.signatureId;
   const { data: aircraftList } = useAircraft();
+  const { data: licences } = useLicenses();
   const createAircraft = useCreateAircraft();
   const { data: recentFlightsData } = useFlights({ page: 1, pageSize: 1, sortBy: 'date', sortOrder: 'desc' });
   const { user } = useAuthStore();
@@ -250,6 +255,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       isIpc: false,
       isFlightReview: false,
       isProficiencyCheck: false,
+      picWhileDual: false,
       launchMethod: '',
       picName: '',
       multiPilotTime: undefined,
@@ -301,6 +307,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         isIpc: existingFlight.isIpc || false,
         isFlightReview: existingFlight.isFlightReview || false,
         isProficiencyCheck: existingFlight.isProficiencyCheck || false,
+        picWhileDual: Boolean(existingFlight.isPic && existingFlight.isDual),
         launchMethod: existingFlight.launchMethod || '',
         picName: existingFlight.picName || '',
         multiPilotTime: existingFlight.multiPilotTimeOverride ? existingFlight.multiPilotTime : undefined,
@@ -336,9 +343,11 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
 
   // Aircraft autocomplete: filter suggestions based on typed registration
   const watchedReg = watch('aircraftReg');
+  const flightDay = watch('date') || todayUtc();
   const filteredAircraft = (aircraftList ?? []).filter(
     (ac) =>
       ac.isActive &&
+      coversDate(ac, flightDay) &&
       ac.registration.toUpperCase().includes((watchedReg || '').toUpperCase()) &&
       (watchedReg || '').length > 0
   );
@@ -382,9 +391,8 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
 
   // Determine if entered reg matches a known aircraft (for quick-add prompt)
   const regUppercase = (watchedReg || '').toUpperCase();
-  const matchedAircraft = (aircraftList ?? []).find(
-    (ac) => ac.registration.toUpperCase() === regUppercase
-  );
+  const matchedAircraft = resolveAircraft(aircraftList, regUppercase, flightDay);
+  const regInFleet = hasRegistration(aircraftList, regUppercase);
 
   // Auto-fill type when registration exactly matches a known aircraft
   useEffect(() => {
@@ -401,7 +409,8 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   const watchedOnBlock = watch('onBlockTime');
   const watchedDeparture = watch('departureTime');
   const watchedArrival = watch('arrivalTime');
-  const removingClockEvidence = !!existingFlight && flightTimeMethod !== 'block' && (
+  const totalTimeOverride = watch('totalTimeOverride');
+  const removingClockEvidence = !!existingFlight && (flightTimeMethod !== 'block' || totalTimeOverride) && (
     (!!existingFlight.offBlockTime && !watchedOffBlock) || (!!existingFlight.onBlockTime && !watchedOnBlock) ||
     (!!existingFlight.departureTime && !watchedDeparture) || (!!existingFlight.arrivalTime && !watchedArrival));
   useEffect(() => {
@@ -418,7 +427,6 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
     watchedOnBlock === (existingFlight.onBlockTime?.slice(0, 5) ?? '') &&
     (existingFlight.flightTimeMethod ?? 'block') === 'block';
   const enteredTotal = watch('manualTotalTime');
-  const totalTimeOverride = watch('totalTimeOverride');
   const calculatedMinutes = flightTimeMethod === 'hobbs' ? hobbsMinutes(watchedHobbsStart, watchedHobbsEnd) : blockMinutes(watchedOffBlock || '', watchedOnBlock || '');
   const currentBlockMinutes = flightTimeMethod === 'manual' || totalTimeOverride
     ? (enteredTotal !== undefined && Number.isFinite(enteredTotal) ? enteredTotal : null)
@@ -448,8 +456,9 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   // A number overrides the derived value; an emptied field on a flight the
   // pilot had overridden sends null so the server derives it again.
   const overridePayload = (field: OverrideField, value: number | undefined) => {
-    if (value !== undefined) return { [field]: value };
-    if (isEditing && existingFlight?.[`${field}Override`]) return { [field]: null };
+    const key = field === 'picTime' ? 'overridePicTime' : field === 'dualTime' ? 'overrideDualTime' : field;
+    if (value !== undefined) return { [key]: value };
+    if (isEditing && existingFlight?.[`${field}Override`]) return { [key]: null };
     return {};
   };
 
@@ -562,11 +571,16 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
     enteredTakeoffs !== watchedLandings;
 
   // Determine if current aircraft is a glider/TMG (show launch method)
-  const currentAircraftClass = (aircraftList ?? []).find(
-    (ac) => ac.registration.toUpperCase() === (watch('aircraftReg') || '').toUpperCase()
-  )?.aircraftClass;
+  const currentAircraftClass = matchedAircraft?.aircraftClass;
   const showLaunchMethod = !isSim && (currentAircraftClass === 'TMG' || currentAircraftClass === 'GLIDER' ||
     (currentAircraftClass && currentAircraftClass.toLowerCase().includes('glider')));
+
+  const loadedPicWhileDual = isEditing ? Boolean(existingFlight?.isPic && existingFlight?.isDual) : undefined;
+  const picWhileDualShown = showPicWhileDual({
+    receivingInstruction: !isSim && receivesInstruction(crewMembers),
+    licences,
+    declared: Boolean(loadedPicWhileDual),
+  });
 
   const onSubmit = async (data: FlightFormData) => {
     try {
@@ -594,6 +608,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         fstdType: data.fstdType || null,
         endorsements: data.endorsements || null,
         crewMembers: isEditing || crewMembers.length > 0 ? crewMembers : undefined,
+        ...picWhileDualPayload(picWhileDualShown, data.picWhileDual, loadedPicWhileDual),
       };
 
       // A training device is not flown between places: the API rejects the
@@ -638,7 +653,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       if (isEditing && flightId) {
         const timingPayload = omitUnchanged(basePayload, data) as FlightUpdate;
         if (removingClockEvidence && clockTimePolicy) timingPayload.clockTimePolicy = clockTimePolicy;
-        if (!data.isSimulator && data.flightTimeMethod !== 'block') {
+        if (!data.isSimulator && (data.flightTimeMethod !== 'block' || data.totalTimeOverride)) {
           if (!data.offBlockTime && loadedValues.current?.offBlockTime) timingPayload.offBlockTime = null;
           if (!data.onBlockTime && loadedValues.current?.onBlockTime) timingPayload.onBlockTime = null;
           if (!data.departureTime && loadedValues.current?.departureTime) timingPayload.departureTime = null;
@@ -841,7 +856,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             )}
 
             {/* Quick-add prompt for unrecognized registration */}
-            {!matchedAircraft && regUppercase.length >= 2 && !showQuickAdd && (
+            {!regInFleet && regUppercase.length >= 2 && !showQuickAdd && (
               <button
                 type="button"
                 className="mt-1 text-xs text-blue-600 dark:text-blue-400 hover:underline min-h-[44px] flex items-center"
@@ -1304,6 +1319,22 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             disabled={isLocked}
           />
 
+          {picWhileDualShown && (
+            <div>
+              <label className="flex items-center gap-2 min-h-11 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  {...register('picWhileDual')}
+                  type="checkbox"
+                  id="picWhileDual"
+                  className="checkbox"
+                  disabled={isLocked}
+                />
+                {t('form.picWhileDualLabel')}
+              </label>
+              <p className="form-helper">{t('form.picWhileDualHelper')}</p>
+            </div>
+          )}
+
           {/* Instructor comments — only shown when an instructor is on board */}
           {crewMembers.some((m) => m.role === 'Instructor') && (
             <div className="mt-3">
@@ -1481,7 +1512,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             <div>
               <label className="form-label">{t('form.function')}</label>
               <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                {existingFlight.isPic ? 'PIC' : existingFlight.isDual ? 'Dual' : (existingFlight.sicTime || 0) > 0 ? 'SIC' : '—'}
+                {existingFlight.isPic && existingFlight.isDual ? 'PIC/Dual' : existingFlight.isPic ? 'PIC' : existingFlight.isDual ? 'Dual' : (existingFlight.sicTime || 0) > 0 ? 'SIC' : '—'}
               </div>
               <p className="form-helper">{t('form.autoFromCrew')}</p>
             </div>

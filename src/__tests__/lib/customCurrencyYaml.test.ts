@@ -35,6 +35,12 @@ describe('customCurrencyYaml', () => {
     expect(() => yamlToInput('name: X\nwindow:\n  amount: 90\n  unit: days')).toThrow(YamlRuleError);
   });
 
+  it('asks for a name when the document is blank or only comments', () => {
+    for (const text of ['', '  \n', '# nothing yet\n']) {
+      expect(() => yamlToInput(text)).toThrow('Add a "name" for your rule.');
+    }
+  });
+
   it('reports malformed YAML as a YamlRuleError', () => {
     expect(() => yamlToInput('name: [unclosed')).toThrow(YamlRuleError);
   });

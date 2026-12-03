@@ -1,4 +1,4 @@
-import yaml from 'js-yaml';
+import { dump, load } from 'js-yaml';
 import type { CustomRuleInput, CustomCurrencyRuleBody } from '../types/customCurrency';
 
 /**
@@ -32,6 +32,11 @@ requirements:
 
 export class YamlRuleError extends Error {}
 
+/** True when the text holds only whitespace and comments. */
+function isBlankYaml(text: string): boolean {
+  return text.split('\n').every((line) => /^\s*(#.*)?$/.test(line));
+}
+
 interface ParsedDoc {
   name?: unknown;
   emoji?: unknown;
@@ -47,7 +52,7 @@ interface ParsedDoc {
 export function yamlToInput(text: string): CustomRuleInput {
   let doc: ParsedDoc;
   try {
-    doc = (yaml.load(text) || {}) as ParsedDoc;
+    doc = (isBlankYaml(text) ? {} : load(text) || {}) as ParsedDoc;
   } catch (e) {
     throw new YamlRuleError(e instanceof Error ? e.message : 'Invalid YAML');
   }
@@ -95,5 +100,5 @@ export function ruleToYaml(input: {
     doc.filters = input.definition.filters;
   }
   doc.requirements = input.definition.requirements;
-  return yaml.dump(doc, { lineWidth: 80, noRefs: true });
+  return dump(doc, { lineWidth: 80, noRefs: true });
 }
