@@ -80,7 +80,6 @@ const RESTORE_SUCCESS = {
   },
 };
 
-/** Answers the JSON restore endpoint per `mode`. */
 const ROSTER_CSV_COLUMNS = [
   'Date', 'Reg', 'Type', 'From', 'To', 'Out', 'In', 'Class', 'Complex', 'High Performance', 'Multi-Pilot Aircraft',
 ];
@@ -92,7 +91,7 @@ const ROSTER_UPLOAD = {
     fileName: 'roster.csv',
     format: 'CSV',
     columns: ROSTER_CSV_COLUMNS,
-    totalRows: 2,
+    totalRows: 1,
     previewRows: [],
     suggestedMappings: [
       { sourceColumn: 'Date', targetField: 'date', durationFormat: 'auto' },
@@ -121,6 +120,7 @@ async function uploadRoster(page) {
   await page.waitForTimeout(800);
 }
 
+/** Answers the JSON restore endpoint per `mode`. */
 function restoreResponder(byMode) {
   return (method, path, params) => {
     if (method !== 'POST' || path !== '/users/me/data') return undefined;

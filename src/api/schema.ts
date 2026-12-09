@@ -6031,8 +6031,9 @@ export interface components {
          *     yet; an aircraft already in the fleet is left unchanged. A flag is set when
          *     any selected row of that registration marks it true, read like the other
          *     yes/no columns (or against the mapping's `trueValue`). The first non-empty
-         *     class wins and is stored upper-cased; a value other than the well-known
-         *     classes is kept as a custom class, such as `B737`.
+         *     class of at most 30 characters wins and is stored upper-cased; a longer
+         *     value is ignored. A value other than the well-known classes is kept as a
+         *     custom class, such as `B737`.
          * @enum {string}
          */
         ImportField: "date" | "aircraftReg" | "aircraftType" | "departureIcao" | "arrivalIcao" | "offBlockTime" | "onBlockTime" | "departureTime" | "arrivalTime" | "totalTime" | "isPic" | "isDual" | "nightTime" | "crossCountryTime" | "ifrTime" | "landingsDay" | "landingsNight" | "landingsTotal" | "remarks" | "route" | "approachesCount" | "holds" | "isIpc" | "isFlightReview" | "actualInstrumentTime" | "simulatedInstrumentTime" | "instructorName" | "instructorComments" | "dualGivenTime" | "person1" | "person2" | "person3" | "person4" | "person5" | "person6" | "aircraftClass" | "aircraftIsComplex" | "aircraftIsHighPerformance" | "aircraftIsMultiPilot" | "aircraftIsTailwheel" | "ignore";
@@ -6127,7 +6128,7 @@ export interface components {
              */
             durationFormat: "auto" | "decimal" | "minutes";
             /**
-             * @description String value that maps to boolean `true` (e.g. "Yes", "X", "1"). Only relevant for isPic / isDual.
+             * @description String value that maps to boolean `true` (e.g. "Yes", "X", "1"), compared case-insensitively. Read for `isPic` and the aircraft flags `aircraftIsComplex`, `aircraftIsHighPerformance`, `aircraftIsMultiPilot` and `aircraftIsTailwheel`; without it those accept yes, y, true, x or a positive number.
              * @example X
              */
             trueValue?: string;
