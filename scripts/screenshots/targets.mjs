@@ -81,6 +81,46 @@ const RESTORE_SUCCESS = {
 };
 
 /** Answers the JSON restore endpoint per `mode`. */
+const ROSTER_CSV_COLUMNS = [
+  'Date', 'Reg', 'Type', 'From', 'To', 'Out', 'In', 'Class', 'Complex', 'High Performance', 'Multi-Pilot Aircraft',
+];
+
+const ROSTER_UPLOAD = {
+  status: 200,
+  body: {
+    uploadToken: 'imp_roster',
+    fileName: 'roster.csv',
+    format: 'CSV',
+    columns: ROSTER_CSV_COLUMNS,
+    totalRows: 2,
+    previewRows: [],
+    suggestedMappings: [
+      { sourceColumn: 'Date', targetField: 'date', durationFormat: 'auto' },
+      { sourceColumn: 'Reg', targetField: 'aircraftReg', durationFormat: 'auto' },
+      { sourceColumn: 'Type', targetField: 'aircraftType', durationFormat: 'auto' },
+      { sourceColumn: 'From', targetField: 'departureIcao', durationFormat: 'auto' },
+      { sourceColumn: 'To', targetField: 'arrivalIcao', durationFormat: 'auto' },
+      { sourceColumn: 'Out', targetField: 'offBlockTime', durationFormat: 'auto' },
+      { sourceColumn: 'In', targetField: 'onBlockTime', durationFormat: 'auto' },
+      { sourceColumn: 'High Performance', targetField: 'aircraftIsHighPerformance', durationFormat: 'auto' },
+      { sourceColumn: 'Multi-Pilot Aircraft', targetField: 'aircraftIsMultiPilot', durationFormat: 'auto' },
+    ],
+  },
+};
+
+function uploadResponder(response) {
+  return (method, path) => (method === 'POST' && path === '/imports/upload' ? response : undefined);
+}
+
+async function uploadRoster(page) {
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'roster.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(`${ROSTER_CSV_COLUMNS.join(';')}\n2026-12-08;F-HBXA;B737;LFPG;EGLL;08:00;09:30;B737;yes;yes;yes\n`),
+  });
+  await page.waitForTimeout(800);
+}
+
 function restoreResponder(byMode) {
   return (method, path, params) => {
     if (method !== 'POST' || path !== '/users/me/data') return undefined;
@@ -587,6 +627,12 @@ export const TARGETS = [
     },
   },
   { name: 'import', path: '/import' },
+  {
+    name: 'import-mapping',
+    path: '/import',
+    respond: uploadResponder(ROSTER_UPLOAD),
+    act: uploadRoster,
+  },
   { name: 'import-restore', path: '/import', act: openRestoreTab },
   {
     name: 'import-restore-not-empty',

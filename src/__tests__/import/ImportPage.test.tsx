@@ -340,6 +340,82 @@ describe('ImportPage', () => {
     expect(optionValues).toContain('dualGivenTime');
   });
 
+  it('maps aircraft attribute columns and explains they apply to new aircraft', async () => {
+    const mockUpload = vi.fn().mockResolvedValue({
+      uploadToken: 'test-token',
+      format: 'CSV',
+      columns: ['Reg', 'Class', 'Complex', 'Notes'],
+      previewRows: [{ Reg: 'F-HBXA', Class: 'B737', Complex: 'yes', Notes: '' }],
+      totalRows: 1,
+      suggestedMappings: [
+        { sourceColumn: 'Reg', targetField: 'aircraftReg' },
+        { sourceColumn: 'Class', targetField: 'aircraftClass' },
+      ],
+    });
+    const mockPreview = vi.fn().mockResolvedValue({
+      uploadToken: 'test-token', totalRows: 1, validCount: 1, duplicateCount: 0, errorCount: 0, flights: [],
+    });
+    vi.spyOn(useImportHook, 'useUploadImport').mockReturnValue({
+      mutateAsync: mockUpload, isPending: false,
+    } as any);
+    vi.spyOn(useImportHook, 'usePreviewImport').mockReturnValue({
+      mutateAsync: mockPreview, isPending: false,
+    } as any);
+
+    renderWithProviders(<ImportPage />);
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(['test'], 'roster.csv', { type: 'text/csv' });
+    Object.defineProperty(fileInput, 'files', { value: [file] });
+    fireEvent(fileInput, new Event('change', { bubbles: true }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Column Mapping')).toBeInTheDocument();
+    });
+
+    const selects = screen.getAllByRole('combobox') as HTMLSelectElement[];
+    expect(selects[1].value).toBe('aircraftClass');
+    expect(screen.getByText(/aircraft already in your fleet are not changed/i)).toBeInTheDocument();
+
+    fireEvent.change(selects[2], { target: { value: 'aircraftIsComplex' } });
+    expect(selects[2].value).toBe('aircraftIsComplex');
+
+    fireEvent.click(screen.getByRole('button', { name: /validate & preview/i }));
+    await waitFor(() => expect(mockPreview).toHaveBeenCalled());
+    expect(mockPreview.mock.calls[0][0].mappings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ sourceColumn: 'Class', targetField: 'aircraftClass' }),
+        expect.objectContaining({ sourceColumn: 'Complex', targetField: 'aircraftIsComplex' }),
+      ]),
+    );
+  });
+
+  it('shows no aircraft hint when no aircraft attribute is mapped', async () => {
+    const mockUpload = vi.fn().mockResolvedValue({
+      uploadToken: 'test-token',
+      format: 'CSV',
+      columns: ['Reg'],
+      previewRows: [{ Reg: 'D-EABC' }],
+      totalRows: 1,
+      suggestedMappings: [{ sourceColumn: 'Reg', targetField: 'aircraftReg' }],
+    });
+    vi.spyOn(useImportHook, 'useUploadImport').mockReturnValue({
+      mutateAsync: mockUpload, isPending: false,
+    } as any);
+
+    renderWithProviders(<ImportPage />);
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(['test'], 'logbook.csv', { type: 'text/csv' });
+    Object.defineProperty(fileInput, 'files', { value: [file] });
+    fireEvent(fileInput, new Event('change', { bubbles: true }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Column Mapping')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/aircraft already in your fleet are not changed/i)).not.toBeInTheDocument();
+  });
+
   it('shows crew column in preview table', async () => {
     const mockUpload = vi.fn().mockResolvedValue({
       uploadToken: 'test-token',

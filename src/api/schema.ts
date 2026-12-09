@@ -3686,7 +3686,7 @@ export interface components {
              */
             isMultiPilot: boolean;
             /**
-             * @description Aircraft class (e.g., SEP_LAND, MEP_LAND, TMG, GLIDER, ULTRALIGHT, or any custom value). Matched case-insensitively against class rating types for currency.
+             * @description Aircraft class, free text. Well-known values are SEP_LAND, SEP_SEA, MEP_LAND and MEP_SEA (piston); SET_LAND, SET_SEA, MET_LAND and MET_SEA (turboprop); SEJ_LAND and MEJ_LAND (jet); TMG, GLIDER, ULTRALIGHT and GYROPLANE. Any other value is kept as a custom class. Matched case-insensitively against class rating types for currency. A class starting with ME is logged as single-pilot multi-engine time.
              * @example SEP_LAND
              */
             aircraftClass?: string | null;
@@ -3800,7 +3800,7 @@ export interface components {
              */
             isMultiPilot: boolean;
             /**
-             * @description Aircraft class (e.g., SEP_LAND, MEP_LAND, TMG, GLIDER, ULTRALIGHT, or any custom value). Matched case-insensitively against class rating types for currency.
+             * @description Aircraft class, free text. Well-known values are SEP_LAND, SEP_SEA, MEP_LAND and MEP_SEA (piston); SET_LAND, SET_SEA, MET_LAND and MET_SEA (turboprop); SEJ_LAND and MEJ_LAND (jet); TMG, GLIDER, ULTRALIGHT and GYROPLANE. Any other value is kept as a custom class. Matched case-insensitively against class rating types for currency. A class starting with ME is logged as single-pilot multi-engine time.
              * @example SEP_LAND
              */
             aircraftClass?: string | null;
@@ -3873,7 +3873,7 @@ export interface components {
              */
             isMultiPilot?: boolean;
             /**
-             * @description Aircraft class (e.g., SEP_LAND, MEP_LAND, TMG, GLIDER, ULTRALIGHT, or any custom value). Matched case-insensitively against class rating types for currency.
+             * @description Aircraft class, free text. Well-known values are SEP_LAND, SEP_SEA, MEP_LAND and MEP_SEA (piston); SET_LAND, SET_SEA, MET_LAND and MET_SEA (turboprop); SEJ_LAND and MEJ_LAND (jet); TMG, GLIDER, ULTRALIGHT and GYROPLANE. Any other value is kept as a custom class. Matched case-insensitively against class rating types for currency. A class starting with ME is logged as single-pilot multi-engine time.
              * @example SEP_LAND
              */
             aircraftClass?: string | null;
@@ -5826,13 +5826,16 @@ export interface components {
              *     than the rating's own class — EASA LAPL(A) pools every aeroplane class and TMG
              *     (FCL.140.A); a license holding both SEP_LAND and TMG ratings pools those two
              *     (FCL.740.A(b)(1)); a GLIDER rating and an SPL TMG rating count flight time on
-             *     GLIDER and TMG (SFCL.160(a)(1), (b)(1)).
+             *     GLIDER and TMG (SFCL.160(a)(1), (b)(1)); an FAA airplane class rating counts piston,
+             *     turboprop and jet aircraft of the same engine count and surface (14 CFR 61.57(a)/(b)), so
+             *     SEP_LAND also counts SET_LAND and SEJ_LAND, and MEP_SEA also counts MET_SEA. Items are
+             *     aircraft classes, which need not be class rating types.
              * @example [
              *       "SEP_LAND",
              *       "TMG"
              *     ]
              */
-            countedClasses?: components["schemas"]["ClassType"][];
+            countedClasses?: string[];
             /**
              * @description Ultralight kinds whose flights also count toward this rating, present only when any do.
              *     EASA LAPL(A) recency and SEP/TMG revalidation credit THREE_AXIS (as SEP_LAND) and
@@ -6020,9 +6023,19 @@ export interface components {
          *     - `person3`–`person6` default to **Passenger**.
          *     Contacts are auto-created for each unique person name.
          *     Use `ignore` to skip a column during import.
+         *
+         *     Aircraft fields (`aircraftClass`, `aircraftIsComplex`,
+         *     `aircraftIsHighPerformance`, `aircraftIsMultiPilot`, `aircraftIsTailwheel`)
+         *     describe the row's aircraft, not the flight. They are applied when the
+         *     import creates the fleet entry for a registration that is not in the fleet
+         *     yet; an aircraft already in the fleet is left unchanged. A flag is set when
+         *     any selected row of that registration marks it true, read like the other
+         *     yes/no columns (or against the mapping's `trueValue`). The first non-empty
+         *     class wins and is stored upper-cased; a value other than the well-known
+         *     classes is kept as a custom class, such as `B737`.
          * @enum {string}
          */
-        ImportField: "date" | "aircraftReg" | "aircraftType" | "departureIcao" | "arrivalIcao" | "offBlockTime" | "onBlockTime" | "departureTime" | "arrivalTime" | "totalTime" | "isPic" | "isDual" | "nightTime" | "crossCountryTime" | "ifrTime" | "landingsDay" | "landingsNight" | "landingsTotal" | "remarks" | "route" | "approachesCount" | "holds" | "isIpc" | "isFlightReview" | "actualInstrumentTime" | "simulatedInstrumentTime" | "instructorName" | "instructorComments" | "dualGivenTime" | "person1" | "person2" | "person3" | "person4" | "person5" | "person6" | "ignore";
+        ImportField: "date" | "aircraftReg" | "aircraftType" | "departureIcao" | "arrivalIcao" | "offBlockTime" | "onBlockTime" | "departureTime" | "arrivalTime" | "totalTime" | "isPic" | "isDual" | "nightTime" | "crossCountryTime" | "ifrTime" | "landingsDay" | "landingsNight" | "landingsTotal" | "remarks" | "route" | "approachesCount" | "holds" | "isIpc" | "isFlightReview" | "actualInstrumentTime" | "simulatedInstrumentTime" | "instructorName" | "instructorComments" | "dualGivenTime" | "person1" | "person2" | "person3" | "person4" | "person5" | "person6" | "aircraftClass" | "aircraftIsComplex" | "aircraftIsHighPerformance" | "aircraftIsMultiPilot" | "aircraftIsTailwheel" | "ignore";
         /**
          * @description One logbook export format NinerLog knows how to read, together with the
          *     steps for getting that file out of the source application.
@@ -6090,6 +6103,29 @@ export interface components {
              * @example 15:04
              */
             timeFormat?: string;
+            /**
+             * @description How a bare number in a duration column is read. Only relevant for
+             *     duration fields (`totalTime`, `isDual`, `nightTime`,
+             *     `crossCountryTime`, `ifrTime`, `actualInstrumentTime`,
+             *     `simulatedInstrumentTime`, `dualGivenTime`).
+             *     `H:MM` ("1:18") and suffixed ("1h 18m", "1.3h") values read the
+             *     same under every option.
+             *     - `decimal`: decimal hours; a whole number is whole hours ("2" is
+             *       120 minutes, "1.3" is 78, "1,5" is 90)
+             *     - `minutes`: whole minutes ("90" is 90 minutes); a fraction is an
+             *       error
+             *     - `auto` (default): when every non-empty cell in the column is a
+             *       bare number and at least one has a fraction, the column is read
+             *       as `decimal`; otherwise a whole number is minutes and a fraction
+             *       is decimal hours
+             *
+             *     The upload response suggests `decimal` for a duration column whose
+             *     cells match that pattern across the whole file.
+             * @default auto
+             * @example decimal
+             * @enum {string}
+             */
+            durationFormat: "auto" | "decimal" | "minutes";
             /**
              * @description String value that maps to boolean `true` (e.g. "Yes", "X", "1"). Only relevant for isPic / isDual.
              * @example X

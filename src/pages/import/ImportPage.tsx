@@ -26,6 +26,11 @@ const IMPORT_FIELDS = [
   { value: 'date', labelKey: 'fields.date' },
   { value: 'aircraftReg', labelKey: 'fields.aircraftReg' },
   { value: 'aircraftType', labelKey: 'fields.aircraftType' },
+  { value: 'aircraftClass', labelKey: 'fields.aircraftClass' },
+  { value: 'aircraftIsComplex', labelKey: 'fields.aircraftIsComplex' },
+  { value: 'aircraftIsHighPerformance', labelKey: 'fields.aircraftIsHighPerformance' },
+  { value: 'aircraftIsMultiPilot', labelKey: 'fields.aircraftIsMultiPilot' },
+  { value: 'aircraftIsTailwheel', labelKey: 'fields.aircraftIsTailwheel' },
   { value: 'departureIcao', labelKey: 'fields.departureIcao' },
   { value: 'arrivalIcao', labelKey: 'fields.arrivalIcao' },
   { value: 'offBlockTime', labelKey: 'fields.offBlockTime' },
@@ -73,6 +78,14 @@ type UncoveredImportField = Exclude<ImportField, (typeof IMPORT_FIELDS)[number][
 type AssertNoUncoveredImportFields<T extends never> = T;
 export type _ImportFieldsAreExhaustive = AssertNoUncoveredImportFields<UncoveredImportField>;
 
+const AIRCRAFT_ATTRIBUTE_FIELDS: readonly ImportField[] = [
+  'aircraftClass',
+  'aircraftIsComplex',
+  'aircraftIsHighPerformance',
+  'aircraftIsMultiPilot',
+  'aircraftIsTailwheel',
+];
+
 type Step = 'upload' | 'mapping' | 'preview' | 'result';
 type Mode = 'csv' | 'json';
 
@@ -110,6 +123,8 @@ export default function ImportPage() {
     return !mapping || mapping.targetField === 'ignore';
   }).length;
 
+  const mapsAircraftAttributes = mappings.some((m) => AIRCRAFT_ATTRIBUTE_FIELDS.includes(m.targetField));
+
   const updateMapping = (sourceColumn: string, targetField: string) => {
     setMappings((prev) => {
       const existing = prev.find((m) => m.sourceColumn === sourceColumn);
@@ -118,7 +133,7 @@ export default function ImportPage() {
           m.sourceColumn === sourceColumn ? { ...m, targetField: targetField as any } : m
         );
       }
-      return [...prev, { sourceColumn, targetField: targetField as any }];
+      return [...prev, { sourceColumn, targetField: targetField as any, durationFormat: 'auto' }];
     });
   };
 
@@ -291,6 +306,12 @@ export default function ImportPage() {
             {unmappedColumnCount > 0 && (
               <div className="mb-4 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300 text-sm">
                 {t('unmappedColumns', { count: unmappedColumnCount })}
+              </div>
+            )}
+
+            {mapsAircraftAttributes && (
+              <div className="mb-4 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-300 text-sm">
+                {t('aircraftAttributesHint')}
               </div>
             )}
 
