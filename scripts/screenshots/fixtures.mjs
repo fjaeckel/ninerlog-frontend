@@ -270,6 +270,8 @@ export const classRatings = {
   ],
 };
 
+export const ulPassengerAuth = { id: 'lp1', licenseId: 'l4', kind: 'UL_PASSENGER_AUTH', issuedOn: '2019-05-11', createdAt: iso('2019-05-11'), updatedAt: iso('2026-01-01') };
+
 export const credentials = [
   { id: 'c1', userId: 'u1', credentialType: 'EASA_CLASS2_MEDICAL', credentialNumber: 'MED-88213', issueDate: '2025-11-02', expiryDate: day(18), issuingAuthority: 'AeMC Frankfurt', notes: null, createdAt: iso('2025-11-02'), updatedAt: iso('2026-01-01') },
   { id: 'c2', userId: 'u1', credentialType: 'RADIO_BZF2', credentialNumber: 'BZF-II-9921', issueDate: '2019-05-20', expiryDate: null, issuingAuthority: 'Bundesnetzagentur', notes: 'Lifetime validity.', createdAt: iso('2019-05-20'), updatedAt: iso('2026-01-01') },
@@ -386,7 +388,7 @@ export const currency = {
     {
       classType: 'ULTRALIGHT', ulKind: 'THREE_AXIS', regulatoryAuthority: 'DULV', dayStatus: 'current', nightStatus: 'unknown',
       dayLandings: 5, nightLandings: 0, dayRequired: 3, nightRequired: 0, nightPrivilege: false,
-      dayExpiresOn: day(61), messageKey: 'pax.current_day_privilege_separate', ruleDescriptionKey: 'ul_pax',
+      dayExpiresOn: day(61), messageKey: 'pax.current_day_no_night_privilege', ruleDescriptionKey: 'ul_pax',
     },
   ],
   flightReview: { lastCompleted: '2025-04-18', expiresOn: '2027-04-30', status: 'current', message: 'Flight review valid until April 2027.' },
@@ -913,8 +915,10 @@ export function bodyFor(pathname) {
   const path = pathname.replace(/^.*\/api\/v1/, '');
   if (path in ROUTES) return ROUTES[path];
 
-  const classRatingsMatch = path.match(/^\/licenses\/([^/]+)\/class-ratings$/);
+  const classRatingsMatch = path.match(/^\/licenses\/([^/]+)\/(?:class-)?ratings$/);
   if (classRatingsMatch) return classRatings[classRatingsMatch[1]] ?? [];
+  if (path === '/licenses/l4/privileges') return [ulPassengerAuth];
+  if (/^\/licenses\/[^/]+\/privileges$/.test(path)) return [];
   if (/^\/licenses\/[^/]+\/currency$/.test(path)) return currency;
   if (/^\/licenses\/[^/]+\/statistics$/.test(path)) return statistics;
   const revisionsMatch = path.match(/^\/flights\/([^/]+)\/revisions$/);

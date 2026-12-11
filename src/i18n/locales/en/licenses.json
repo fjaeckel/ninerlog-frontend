@@ -77,6 +77,17 @@
     "ulKind": "Ultralight kind",
     "issuingCountry": "Issuing Country"
   },
+  "passengerAuth": {
+    "title": "Passenger authorisation (LuftPersV §84a)",
+    "hint": "Needed to carry passengers on this licence. Record it to track passenger currency.",
+    "add": "Record",
+    "issuedOn": "Issued on (optional)",
+    "recorded": "Recorded",
+    "recordedSince": "Held since {{date}}",
+    "remove": "Remove passenger authorisation",
+    "failedToSave": "Failed to save the passenger authorisation.",
+    "failedToRemove": "Failed to remove the passenger authorisation."
+  },
   "classTypeLabels": {
     "SEP_LAND": "SEP (Land)",
     "SEP_SEA": "SEP (Sea)",

@@ -1095,6 +1095,57 @@ export interface paths {
         patch: operations["updateClassRating"];
         trace?: never;
     };
+    "/licenses/{licenseId}/privileges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List privileges recorded on a licence
+         * @description Authorisations recorded on one of the caller's licences beside its class
+         *     ratings: the German UL passenger authorisation (LuftPersV §84a), which
+         *     passenger currency on that licence needs. A licence that does not exist or
+         *     belongs to another user answers 404.
+         */
+        get: operations["listLicencePrivileges"];
+        put?: never;
+        /**
+         * Record a privilege on a licence
+         * @description `expiresOn` must not be before `issuedOn`; a violation answers 400.
+         */
+        post: operations["createLicencePrivilege"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/licenses/{licenseId}/privileges/{privilegeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a licence privilege */
+        delete: operations["deleteLicencePrivilege"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a licence privilege
+         * @description Partial update. Omitted fields are unchanged; `detail`, `issuedOn`,
+         *     `expiresOn` and `notes` are cleared by sending null. The result is
+         *     revalidated with the rules of `POST`. A privilege that does not exist,
+         *     belongs to another user or is on another licence answers 404.
+         */
+        patch: operations["updateLicencePrivilege"];
+        trace?: never;
+    };
     "/credentials": {
         parameters: {
             query?: never;
@@ -1987,7 +2038,7 @@ export interface paths {
          *     same code and returns the same payload and headers.
          *
          *     Exports everything the user owns as a JSON backup file: flights (with
-         *     crew), aircraft, licences and class ratings, credentials, contacts,
+         *     crew), aircraft, licences with class ratings and privileges, credentials, contacts,
          *     custom currency rules, custom reports, notification preferences, the
          *     carried-forward hours baseline, and the strict logbook mode with its flight
          *     revisions, mode switches and logbook certifications.
@@ -2417,7 +2468,7 @@ export interface paths {
         /**
          * Export all user data as a JSON backup
          * @description Exports everything the user owns as a JSON backup file: flights (with
-         *     crew), aircraft, licences and class ratings, credentials, contacts,
+         *     crew), aircraft, licences with class ratings and privileges, credentials, contacts,
          *     custom currency rules, custom reports, notification preferences, the
          *     carried-forward hours baseline, and the strict logbook mode with its
          *     flight revisions, mode switches and logbook certifications. The
@@ -3756,6 +3807,51 @@ export interface components {
              * @example 2026-02-01T14:30:00Z
              */
             updatedAt: string;
+        };
+        /**
+         * @description - UL_PASSENGER_AUTH: German UL passenger authorisation (LuftPersV §84a)
+         * @enum {string}
+         */
+        LicencePrivilegeKind: "UL_PASSENGER_AUTH";
+        LicencePrivilege: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            licenseId: string;
+            kind: components["schemas"]["LicencePrivilegeKind"];
+            /** @description Free text */
+            detail?: string;
+            /** Format: date */
+            issuedOn?: string;
+            /**
+             * Format: date
+             * @description Last day the privilege is valid; absent when it does not expire
+             */
+            expiresOn?: string;
+            notes?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        LicencePrivilegeCreate: {
+            kind: components["schemas"]["LicencePrivilegeKind"];
+            /** @description Free text */
+            detail?: string;
+            /** Format: date */
+            issuedOn?: string;
+            /** Format: date */
+            expiresOn?: string;
+            notes?: string;
+        };
+        LicencePrivilegeUpdate: {
+            kind?: components["schemas"]["LicencePrivilegeKind"];
+            detail?: string | null;
+            /** Format: date */
+            issuedOn?: string | null;
+            /** Format: date */
+            expiresOn?: string | null;
+            notes?: string | null;
         };
         AircraftCreate: {
             /**
@@ -6395,6 +6491,11 @@ export interface components {
             aircraftSkipped: number;
             /** @example 2 */
             licensesImported: number;
+            /**
+             * @description Licence privileges restored onto their restored licences
+             * @example 1
+             */
+            licencePrivilegesImported: number;
             /** @example 4 */
             classRatingsImported: number;
             /** @example 2 */
@@ -6523,10 +6624,37 @@ export interface components {
             /** Format: date-time */
             certifiedAt: string;
         };
-        /** @description A licence together with its class ratings */
+        /** @description A licence together with its class ratings and privileges */
         BackupLicenseWithRatings: {
             license: components["schemas"]["BackupLicense"];
             classRatings: components["schemas"]["BackupClassRating"][];
+            /** @description Omitted when the licence has none */
+            privileges?: components["schemas"]["BackupLicencePrivilege"][];
+        };
+        BackupLicencePrivilege: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            userId: string;
+            /** Format: uuid */
+            licenseId: string;
+            kind: components["schemas"]["LicencePrivilegeKind"];
+            detail?: string;
+            /**
+             * Format: date-time
+             * @example 2024-03-15T00:00:00Z
+             */
+            issuedOn?: string;
+            /**
+             * Format: date-time
+             * @example 2026-03-15T00:00:00Z
+             */
+            expiresOn?: string;
+            notes?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         BackupLicense: {
             /** Format: uuid */
@@ -8750,6 +8878,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Licence privilege UUID */
+        PrivilegeId: string;
         /** @description License UUID */
         LicenseId: string;
         /** @description Backup destination UUID */
@@ -10821,6 +10951,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClassRating"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listLicencePrivileges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description License UUID */
+                licenseId: components["parameters"]["LicenseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Privileges on the licence */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicencePrivilege"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createLicencePrivilege: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description License UUID */
+                licenseId: components["parameters"]["LicenseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicencePrivilegeCreate"];
+            };
+        };
+        responses: {
+            /** @description Privilege recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicencePrivilege"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteLicencePrivilege: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description License UUID */
+                licenseId: components["parameters"]["LicenseId"];
+                /** @description Licence privilege UUID */
+                privilegeId: components["parameters"]["PrivilegeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Privilege deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateLicencePrivilege: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description License UUID */
+                licenseId: components["parameters"]["LicenseId"];
+                /** @description Licence privilege UUID */
+                privilegeId: components["parameters"]["PrivilegeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicencePrivilegeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Privilege updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicencePrivilege"];
                 };
             };
             400: components["responses"]["BadRequest"];

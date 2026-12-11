@@ -13,6 +13,7 @@ const RESULT: ImportJSONResult = {
   aircraftSkipped: 0,
   licensesImported: 1,
   classRatingsImported: 2,
+  licencePrivilegesImported: 0,
   credentialsImported: 1,
   flightsImported: 120,
   crewMembersImported: 4,

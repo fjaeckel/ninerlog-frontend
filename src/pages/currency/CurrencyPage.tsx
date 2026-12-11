@@ -267,6 +267,8 @@ export default function CurrencyPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             {currencyStatus.passengerCurrency.map((pax: PassengerCurrencyType) => {
               const dayOk = pax.dayStatus === 'current';
+              const authMissing = pax.messageKey === 'pax.ul_authorisation_missing';
+              const landingsOk = dayOk || authMissing;
               const nightOk = pax.nightStatus === 'current';
               const hasNight = pax.nightPrivilege !== false;
               const allOk = hasNight ? (dayOk && nightOk) : dayOk;
@@ -277,7 +279,7 @@ export default function CurrencyPage() {
               return (
                 <div
                   key={`pax-${pax.classType}-${pax.regulatoryAuthority}-${pax.ulKind ?? ''}`}
-                  className={`card border-l-4 ${allOk ? 'border-l-green-500 bg-green-50 dark:bg-green-900/20' : dayOk ? 'border-l-amber-500 bg-amber-50 dark:bg-amber-900/20' : 'border-l-red-500 bg-red-50 dark:bg-red-900/20'}`}
+                  className={`card border-l-4 ${allOk ? 'border-l-green-500 bg-green-50 dark:bg-green-900/20' : landingsOk ? 'border-l-amber-500 bg-amber-50 dark:bg-amber-900/20' : 'border-l-red-500 bg-red-50 dark:bg-red-900/20'}`}
                   data-testid={`passenger-currency-${pax.classType}`}
                 >
                   <div className="flex items-center justify-between mb-2">
@@ -285,15 +287,15 @@ export default function CurrencyPage() {
                       {classLabel}
                       <span className="text-xs font-normal text-slate-500 dark:text-slate-400 ml-1">({pax.regulatoryAuthority})</span>
                     </h3>
-                    <span className={allOk ? 'badge-current' : dayOk ? 'badge-expiring' : 'badge-expired'}>
-                      {allOk ? t('status.current') : dayOk && hasNight ? t('status.dayOnly') : dayOk ? t('status.current') : t('status.notCurrent')}
+                    <span className={allOk ? 'badge-current' : landingsOk ? 'badge-expiring' : 'badge-expired'}>
+                      {authMissing ? t('status.unconfirmed') : allOk ? t('status.current') : dayOk && hasNight ? t('status.dayOnly') : dayOk ? t('status.current') : t('status.notCurrent')}
                     </span>
                   </div>
                   {/* Day currency bar */}
                   <div className="space-y-1 mb-1">
                     <div className="flex justify-between items-center text-xs">
                       <span className="font-medium text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5">
-                        <RequirementIcon met={dayOk} />
+                        <RequirementIcon met={landingsOk} />
                         {t('dayLabel')}
                       </span>
                       <span className="text-slate-500 dark:text-slate-400 font-mono tabular-nums">
@@ -302,13 +304,19 @@ export default function CurrencyPage() {
                     </div>
                     <div className="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${dayOk ? 'bg-green-500' : 'bg-red-500'}`}
+                        className={`h-full rounded-full ${landingsOk ? 'bg-green-500' : 'bg-red-500'}`}
                         style={{ width: `${Math.min((pax.dayLandings / pax.dayRequired) * 100, 100)}%` }}
                       />
                     </div>
                     {pax.messageKey === 'pax.gpl_experience_not_met' && (
                       <p className="text-xs text-red-600 dark:text-red-400" data-testid="pax-gpl-experience">
                         {t('messages.pax.gpl_experience_not_met', { needed: pax.messageParams?.needed ?? 0 })}
+                      </p>
+                    )}
+                    {authMissing && (
+                      <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="pax-ul-authorisation">
+                        {t('messages.pax.ul_authorisation_missing')}{' '}
+                        <Link to="/licenses" className="underline font-medium">{t('recordPassengerAuth')}</Link>
                       </p>
                     )}
                     {pax.dayExpiresOn && (

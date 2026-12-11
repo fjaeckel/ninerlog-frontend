@@ -9,6 +9,7 @@ import { useFormatPrefs } from '../../hooks/useFormatPrefs';
 import { DocumentFileStrip } from '../documents/DocumentFileStrip';
 import { isGermanULAuthority, UL_RATING_KINDS, type ULRatingKind } from '../../lib/ultralight';
 import { ULAuthorityHint } from './ULAuthorityHint';
+import { ULPassengerAuthorisation } from './ULPassengerAuthorisation';
 import { countryName } from '../../lib/countries';
 
 const CLASS_TYPE_OPTIONS = [
@@ -308,6 +309,13 @@ export default function LicenseCard({ license, onEdit, onDelete }: LicenseCardPr
               </ul>
             ) : (
               <p className="text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500 italic">{t('card.noClassRatings')}</p>
+            )}
+
+            {classRatings && isGermanULAuthority(license.regulatoryAuthority) && (
+              <ULPassengerAuthorisation
+                licenseId={license.id}
+                hasULRating={classRatings.some((r) => r.classType === 'ULTRALIGHT')}
+              />
             )}
 
             {/* Add Rating */}
