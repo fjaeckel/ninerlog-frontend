@@ -57,6 +57,7 @@
   "unmappedColumns_one": "{{count}} Spalte ist nicht zugeordnet und wird übersprungen.",
   "unmappedColumns_other": "{{count}} Spalten sind nicht zugeordnet und werden übersprungen.",
   "aircraftAttributesHint": "Luftfahrzeug-Spalten legen Klasse und Merkmale jedes Luftfahrzeugs fest, das dieser Import deiner Flotte hinzufügt. Luftfahrzeuge, die schon in deiner Flotte sind, bleiben unverändert.",
+  "simulatorHint": "Eine Zeile mit Simulatorzeit wird als Simulatorsitzung importiert und braucht weder Flugplätze noch Kennzeichen. Ordne auch den Simulatortyp zu, sonst wird das Muster verwendet.",
   "fields": {
     "ignore": "— Überspringen —",
     "date": "Datum",
@@ -81,6 +82,8 @@
     "ifrTime": "IFR-Zeit",
     "actualInstrumentTime": "Instrumentenflugzeit (IMC)",
     "simulatedInstrumentTime": "Simulierte Instrumentenflugzeit",
+    "simulatedFlightTime": "Simulatorzeit (FSTD)",
+    "fstdType": "Simulatortyp (FSTD)",
     "landingsDay": "Landungen Tag",
     "landingsNight": "Landungen Nacht",
     "landingsTotal": "Landungen gesamt",
@@ -127,8 +130,13 @@
     "error": "Fehler"
   },
   "alreadyLogged": "Bereits erfasst",
-  "showingFirstRows_one": "Erste {{shown}} von {{count}} Zeile",
-  "showingFirstRows_other": "Erste {{shown}} von {{count}} Zeilen",
+  "simulatorSession": "Simulatorsitzung",
+  "previewFilter": {
+    "label": "Zeilen filtern",
+    "all": "Alle"
+  },
+  "previewErrorsHint_one": "{{count}} Zeile hat Fehler und wird nicht importiert. Korrigiere sie in deiner Datei und importiere die Datei erneut: Bereits importierte Flüge werden als Duplikate übersprungen.",
+  "previewErrorsHint_other": "{{count}} Zeilen haben Fehler und werden nicht importiert. Korrigiere sie in deiner Datei und importiere die Datei erneut: Bereits importierte Flüge werden als Duplikate übersprungen.",
   "importCount_one": "{{count}} Flug importieren",
   "importCount_other": "{{count}} Flüge importieren",
   "errorRow": "Zeile {{row}}: {{field}} — {{message}}",

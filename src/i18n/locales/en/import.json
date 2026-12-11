@@ -57,6 +57,7 @@
   "unmappedColumns_one": "{{count}} column is not mapped and will be skipped.",
   "unmappedColumns_other": "{{count}} columns are not mapped and will be skipped.",
   "aircraftAttributesHint": "Aircraft columns set the class and flags of each aircraft this import adds to your fleet. Aircraft already in your fleet are not changed.",
+  "simulatorHint": "A row with simulator time is imported as a simulator session: it needs no airports or registration. Map the simulator type too, or the aircraft type is used.",
   "fields": {
     "ignore": "— Skip —",
     "date": "Date",
@@ -81,6 +82,8 @@
     "ifrTime": "IFR Time",
     "actualInstrumentTime": "Actual Instrument Time",
     "simulatedInstrumentTime": "Simulated Instrument Time",
+    "simulatedFlightTime": "Simulator Time (FSTD)",
+    "fstdType": "Simulator Type (FSTD)",
     "landingsDay": "Day Landings",
     "landingsNight": "Night Landings",
     "landingsTotal": "Total Landings",
@@ -127,8 +130,13 @@
     "error": "error"
   },
   "alreadyLogged": "Already logged",
-  "showingFirstRows_one": "Showing first {{shown}} of {{count}} row",
-  "showingFirstRows_other": "Showing first {{shown}} of {{count}} rows",
+  "simulatorSession": "Simulator session",
+  "previewFilter": {
+    "label": "Filter rows",
+    "all": "All"
+  },
+  "previewErrorsHint_one": "{{count}} row has errors and won't be imported. Fix it in your file and import the file again: flights already imported are skipped as duplicates.",
+  "previewErrorsHint_other": "{{count}} rows have errors and won't be imported. Fix them in your file and import the file again: flights already imported are skipped as duplicates.",
   "importCount_one": "Import {{count}} Flight",
   "importCount_other": "Import {{count}} Flights",
   "errorRow": "Row {{row}}: {{field}} — {{message}}",
