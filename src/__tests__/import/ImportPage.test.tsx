@@ -613,4 +613,106 @@ describe('ImportPage', () => {
     expect(screen.getByText('Contacts')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
   });
+
+  describe('large preview', () => {
+    const openPreview = async (flights: { rowIndex: number; status: string; flight: object; errors?: object[] }[]) => {
+      const count = (status: string) => flights.filter((f) => f.status === status).length;
+      vi.spyOn(useImportHook, 'useUploadImport').mockReturnValue({
+        mutateAsync: vi.fn().mockResolvedValue({
+          uploadToken: 'test-token', format: 'CSV', columns: ['Date', 'Sim'], previewRows: [],
+          totalRows: flights.length, suggestedMappings: [],
+        }),
+        isPending: false,
+      } as any);
+      vi.spyOn(useImportHook, 'usePreviewImport').mockReturnValue({
+        mutateAsync: vi.fn().mockResolvedValue({
+          uploadToken: 'test-token', totalRows: flights.length, flights,
+          validCount: count('valid'), duplicateCount: count('duplicate'), errorCount: count('error'),
+        }),
+        isPending: false,
+      } as any);
+      renderWithProviders(<ImportPage />);
+      const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+      Object.defineProperty(fileInput, 'files', { value: [new File(['test'], 'logbook.csv', { type: 'text/csv' })] });
+      fireEvent(fileInput, new Event('change', { bubbles: true }));
+      await waitFor(() => expect(screen.getByText('Column Mapping')).toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: /validate & preview/i }));
+      await waitFor(() => expect(screen.getByRole('group', { name: 'Filter rows' })).toBeInTheDocument());
+    };
+    const valid = (rowIndex: number) => ({
+      rowIndex, status: 'valid',
+      flight: { date: '2026-01-15', aircraftReg: `D-E${rowIndex}`, departureIcao: 'EDDF', arrivalIcao: 'EDDH', totalTime: 60 },
+    });
+    const bodyRows = () => document.querySelectorAll('tbody tr').length;
+
+    it('opens on the rows with errors, wherever they are in the file', async () => {
+      const flights = Array.from({ length: 120 }, (_, i) => valid(i + 1));
+      flights[99] = {
+        ...flights[99], status: 'error',
+        errors: [{ field: 'date', message: 'Date is required' }],
+      } as typeof flights[number];
+      await openPreview(flights);
+
+      expect(bodyRows()).toBe(1);
+      expect(screen.getByText('Date is required')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Errors (1)' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByText(/1 row has errors/)).toBeInTheDocument();
+    });
+
+    it('pages through every row and returns to page one on a filter change', async () => {
+      const flights = Array.from({ length: 120 }, (_, i) => valid(i + 1));
+      flights[0] = { ...flights[0], status: 'error', errors: [{ field: 'date', message: 'Date is required' }] } as typeof flights[number];
+      await openPreview(flights);
+
+      fireEvent.click(screen.getByRole('button', { name: 'All (120)' }));
+      expect(bodyRows()).toBe(50);
+      fireEvent.click(screen.getByRole('button', { name: /next/i }));
+      fireEvent.click(screen.getByRole('button', { name: /next/i }));
+      expect(bodyRows()).toBe(20);
+      expect(screen.getByText('D-E120')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /next/i })).toBeDisabled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Errors (1)' }));
+      expect(bodyRows()).toBe(1);
+    });
+
+    it('shows all rows and no pager when the file is small and clean', async () => {
+      await openPreview([valid(1), valid(2)]);
+      expect(bodyRows()).toBe(2);
+      expect(screen.getByRole('button', { name: 'Errors (0)' })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument();
+    });
+
+    it('shows a simulator session with its device and time', async () => {
+      await openPreview([{
+        rowIndex: 1, status: 'valid',
+        flight: { date: '2026-01-15', aircraftType: 'A320', isSimulator: true, fstdType: 'FFS A320', simulatedFlightTime: 240 },
+      }]);
+      expect(screen.getByText('FFS A320')).toBeInTheDocument();
+      expect(screen.getByText('Simulator session')).toBeInTheDocument();
+    });
+  });
+
+  it('maps a simulator time column and explains it', async () => {
+    const mockPreview = vi.fn().mockResolvedValue({ uploadToken: 't', totalRows: 0, validCount: 0, duplicateCount: 0, errorCount: 0, flights: [] });
+    vi.spyOn(useImportHook, 'useUploadImport').mockReturnValue({
+      mutateAsync: vi.fn().mockResolvedValue({
+        uploadToken: 't', format: 'CSV', columns: ['Sim'], previewRows: [], totalRows: 1, suggestedMappings: [],
+      }),
+      isPending: false,
+    } as any);
+    vi.spyOn(useImportHook, 'usePreviewImport').mockReturnValue({ mutateAsync: mockPreview, isPending: false } as any);
+    renderWithProviders(<ImportPage />);
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(fileInput, 'files', { value: [new File(['x'], 'l.csv', { type: 'text/csv' })] });
+    fireEvent(fileInput, new Event('change', { bubbles: true }));
+    await waitFor(() => expect(screen.getByText('Column Mapping')).toBeInTheDocument());
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'simulatedFlightTime' } });
+    expect(screen.getByText(/imported as a simulator session/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /validate & preview/i }));
+    await waitFor(() => expect(mockPreview).toHaveBeenCalledWith(expect.objectContaining({
+      mappings: [expect.objectContaining({ sourceColumn: 'Sim', targetField: 'simulatedFlightTime' })],
+    })));
+  });
 });

@@ -120,6 +120,47 @@ async function uploadRoster(page) {
   await page.waitForTimeout(800);
 }
 
+const LARGE_PREVIEW = (() => {
+  const flights = Array.from({ length: 240 }, (_, i) => {
+    const rowIndex = i + 1;
+    const flight = {
+      date: `2026-0${1 + (i % 9)}-${String(1 + (i % 28)).padStart(2, '0')}`,
+      aircraftReg: i % 3 ? 'F-HBXA' : 'D-EABC', aircraftType: 'B737',
+      departureIcao: 'LFPG', arrivalIcao: 'EGLL', totalTime: 60 + (i % 50),
+    };
+    if (rowIndex === 12) {
+      return { rowIndex, status: 'valid', flight: { date: flight.date, aircraftType: 'A320', isSimulator: true, fstdType: 'FFS A320', simulatedFlightTime: 240 } };
+    }
+    if (rowIndex > 60 && rowIndex % 31 === 0) {
+      return {
+        rowIndex, status: 'error', flight: { ...flight, date: null, arrivalIcao: '' },
+        errors: [{ field: 'date', message: "Invalid date '31.02.26'" }, { field: 'arrivalIcao', message: 'Arrival ICAO is required' }],
+      };
+    }
+    return { rowIndex, status: rowIndex % 40 === 0 ? 'duplicate' : 'valid', flight };
+  });
+  const count = (status) => flights.filter((f) => f.status === status).length;
+  return {
+    uploadToken: 'imp_roster', totalRows: flights.length, flights,
+    validCount: count('valid'), duplicateCount: count('duplicate'), errorCount: count('error'),
+  };
+})();
+
+const importPreviewTarget = (name, after) => ({
+  name,
+  path: '/import',
+  respond: (method, path) => {
+    if (method === 'POST' && path === '/imports/preview') return { status: 200, body: LARGE_PREVIEW };
+    return uploadResponder(ROSTER_UPLOAD)(method, path);
+  },
+  act: async (page) => {
+    await uploadRoster(page);
+    await page.getByRole('button', { name: /validate|prüfen/i }).click();
+    await page.waitForTimeout(500);
+    await after?.(page);
+  },
+});
+
 /** Answers the JSON restore endpoint per `mode`. */
 function restoreResponder(byMode) {
   return (method, path, params) => {
@@ -633,6 +674,11 @@ export const TARGETS = [
     respond: uploadResponder(ROSTER_UPLOAD),
     act: uploadRoster,
   },
+  importPreviewTarget('import-preview-errors'),
+  importPreviewTarget('import-preview-all', async (page) => {
+    const all = page.getByRole('button', { name: /^(all|alle) \(/i });
+    if (await all.count()) await all.click();
+  }),
   { name: 'import-restore', path: '/import', act: openRestoreTab },
   {
     name: 'import-restore-not-empty',

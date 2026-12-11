@@ -6015,6 +6015,13 @@ export interface components {
          *     the larger of the two wins, so touch-and-go landings counted only in
          *     the total column are not lost.
          *
+         *     A row with a positive `simulatedFlightTime` is imported as a simulator
+         *     (FSTD) session: registration, airports, block times, landings and flight
+         *     time are not required and are not stored. `fstdType` is the device; when it
+         *     is empty the row's `aircraftType` is used, and the other way round. A row
+         *     whose flight time differs from its simulator time is an error. Neither
+         *     field is ever suggested by `POST /imports/upload`.
+         *
          *     Person fields (`person1`–`person6`) extract crew members from import rows.
          *     During ForeFlight imports, role assignment is automatic:
          *     - If an instructor is detected (via `instructorName` or dual-received time),
@@ -6036,7 +6043,7 @@ export interface components {
          *     custom class, such as `B737`.
          * @enum {string}
          */
-        ImportField: "date" | "aircraftReg" | "aircraftType" | "departureIcao" | "arrivalIcao" | "offBlockTime" | "onBlockTime" | "departureTime" | "arrivalTime" | "totalTime" | "isPic" | "isDual" | "nightTime" | "crossCountryTime" | "ifrTime" | "landingsDay" | "landingsNight" | "landingsTotal" | "remarks" | "route" | "approachesCount" | "holds" | "isIpc" | "isFlightReview" | "actualInstrumentTime" | "simulatedInstrumentTime" | "instructorName" | "instructorComments" | "dualGivenTime" | "person1" | "person2" | "person3" | "person4" | "person5" | "person6" | "aircraftClass" | "aircraftIsComplex" | "aircraftIsHighPerformance" | "aircraftIsMultiPilot" | "aircraftIsTailwheel" | "ignore";
+        ImportField: "date" | "aircraftReg" | "aircraftType" | "departureIcao" | "arrivalIcao" | "offBlockTime" | "onBlockTime" | "departureTime" | "arrivalTime" | "totalTime" | "isPic" | "isDual" | "nightTime" | "crossCountryTime" | "ifrTime" | "landingsDay" | "landingsNight" | "landingsTotal" | "remarks" | "route" | "approachesCount" | "holds" | "isIpc" | "isFlightReview" | "actualInstrumentTime" | "simulatedInstrumentTime" | "simulatedFlightTime" | "fstdType" | "instructorName" | "instructorComments" | "dualGivenTime" | "person1" | "person2" | "person3" | "person4" | "person5" | "person6" | "aircraftClass" | "aircraftIsComplex" | "aircraftIsHighPerformance" | "aircraftIsMultiPilot" | "aircraftIsTailwheel" | "ignore";
         /**
          * @description One logbook export format NinerLog knows how to read, together with the
          *     steps for getting that file out of the source application.

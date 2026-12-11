@@ -18,6 +18,7 @@ import { useFormatPrefs } from '../../hooks/useFormatPrefs';
 import SupportedLogbooks from './SupportedLogbooks';
 import RestoreBackup from './RestoreBackup';
 import { SummaryCard } from './SummaryCard';
+import { ImportPreviewTable } from './ImportPreviewTable';
 
 const CSV_ACCEPT = '.csv,.txt';
 
@@ -45,6 +46,8 @@ const IMPORT_FIELDS = [
   { value: 'ifrTime', labelKey: 'fields.ifrTime' },
   { value: 'actualInstrumentTime', labelKey: 'fields.actualInstrumentTime' },
   { value: 'simulatedInstrumentTime', labelKey: 'fields.simulatedInstrumentTime' },
+  { value: 'simulatedFlightTime', labelKey: 'fields.simulatedFlightTime' },
+  { value: 'fstdType', labelKey: 'fields.fstdType' },
   { value: 'landingsDay', labelKey: 'fields.landingsDay' },
   { value: 'landingsNight', labelKey: 'fields.landingsNight' },
   { value: 'landingsTotal', labelKey: 'fields.landingsTotal' },
@@ -123,6 +126,7 @@ export default function ImportPage() {
     return !mapping || mapping.targetField === 'ignore';
   }).length;
 
+  const mapsSimulator = mappings.some((m) => m.targetField === 'simulatedFlightTime' || m.targetField === 'fstdType');
   const mapsAircraftAttributes = mappings.some((m) => AIRCRAFT_ATTRIBUTE_FIELDS.includes(m.targetField));
 
   const updateMapping = (sourceColumn: string, targetField: string) => {
@@ -309,6 +313,12 @@ export default function ImportPage() {
               </div>
             )}
 
+            {mapsSimulator && (
+              <div className="mb-4 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-300 text-sm">
+                {t('simulatorHint')}
+              </div>
+            )}
+
             {mapsAircraftAttributes && (
               <div className="mb-4 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-300 text-sm">
                 {t('aircraftAttributesHint')}
@@ -385,70 +395,7 @@ export default function ImportPage() {
             <SummaryCard label={t('previewSummary.errors')} value={previewData.errorCount} color="red" />
           </div>
 
-          <div className="card">
-            <h2 className="section-title mb-4">{t('preview')}</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-700">
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">{t('previewTable.row')}</th>
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">{t('previewTable.status')}</th>
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">{t('previewTable.date')}</th>
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">{t('previewTable.aircraft')}</th>
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">{t('previewTable.route')}</th>
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">{t('previewTable.crew')}</th>
-                    <th className="px-3 py-2 text-left text-slate-500 dark:text-slate-400 font-medium">{t('previewTable.details')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {previewData.flights.slice(0, 50).map((f) => (
-                    <tr key={f.rowIndex} className="border-b border-slate-100 dark:border-slate-800">
-                      <td className="px-3 py-2 text-slate-600 dark:text-slate-400">{f.rowIndex}</td>
-                      <td className="px-3 py-2">
-                        <span className={`badge text-xs ${
-                          f.status === 'valid' ? 'badge-current' :
-                          f.status === 'duplicate' ? 'badge-expiring' :
-                          'badge-expired'
-                        }`}>
-                          {t(`previewStatus.${f.status}`, f.status)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{f.flight.date || '—'}</td>
-                      <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{f.flight.aircraftReg || '—'}</td>
-                      <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
-                        {f.flight.departureIcao || '?'}
-                        <ArrowRight className="w-3 h-3 inline mx-1 text-slate-400 dark:text-slate-500" aria-hidden="true" />
-                        {f.flight.arrivalIcao || '?'}
-                      </td>
-                      <td className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
-                        {f.flight.crewMembers && f.flight.crewMembers.length > 0 ? (
-                          f.flight.crewMembers.map((cm, i) => (
-                            <span key={i} className="inline-block mr-1">
-                              <span className="font-medium text-slate-600 dark:text-slate-300">{cm.name}</span>
-                              <span className="text-slate-400 dark:text-slate-500"> ({cm.role})</span>
-                              {i < f.flight.crewMembers!.length - 1 && ', '}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-slate-400 dark:text-slate-500">—</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
-                        {f.status === 'error' && f.errors?.map((e, i) => (
-                          <span key={i} className="text-red-600 dark:text-red-400">{e.field}: {e.message}; </span>
-                        ))}
-                        {f.status === 'duplicate' && <span>{t('alreadyLogged')}</span>}
-                        {f.status === 'valid' && f.flight.totalTime != null && `${Math.floor(f.flight.totalTime / 60)}h ${f.flight.totalTime % 60}m`}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {previewData.flights.length > 50 && (
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">{t('showingFirstRows', { shown: 50, count: previewData.flights.length })}</p>
-            )}
-          </div>
+          <ImportPreviewTable preview={previewData} />
 
           <div className="flex gap-3">
             <button
@@ -489,11 +436,18 @@ export default function ImportPage() {
           </div>
           {result.errors && result.errors.length > 0 && (
             <div className="text-left max-w-lg mx-auto mb-6">
-              <h3 className="text-sm font-semibold text-red-700 dark:text-red-400 mb-2">{t('summary.errors')}</h3>
-              <div className="text-xs space-y-1">
-                {result.errors.slice(0, 10).map((e, i) => (
+              <h3 id="import-result-errors" className="text-sm font-semibold text-red-700 dark:text-red-400 mb-2">
+                {t('summary.errors')}
+              </h3>
+              <div
+                role="region"
+                aria-labelledby="import-result-errors"
+                tabIndex={0}
+                className="text-xs space-y-1 max-h-80 overflow-y-auto"
+              >
+                {result.errors.map((e, i) => (
                   <div key={i} className="text-red-600 dark:text-red-400">
-                    {t('errorRow', { row: e.rowIndex, field: e.field, message: e.message })}
+                    {t('errorRow', { row: e.rowIndex, field: t(`fields.${e.field}`, e.field), message: e.message })}
                   </div>
                 ))}
               </div>
