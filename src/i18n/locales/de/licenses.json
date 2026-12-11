@@ -77,6 +77,17 @@
     "ulKind": "UL-Art",
     "issuingCountry": "Ausstellender Staat"
   },
+  "passengerAuth": {
+    "title": "Passagierberechtigung (LuftPersV §84a)",
+    "hint": "Erforderlich, um mit dieser Lizenz Passagiere mitzunehmen. Trage sie ein, damit die Passagier-Recency verfolgt wird.",
+    "add": "Eintragen",
+    "issuedOn": "Erteilt am (optional)",
+    "recorded": "Eingetragen",
+    "recordedSince": "Vorhanden seit {{date}}",
+    "remove": "Passagierberechtigung entfernen",
+    "failedToSave": "Passagierberechtigung konnte nicht gespeichert werden.",
+    "failedToRemove": "Passagierberechtigung konnte nicht entfernt werden."
+  },
   "classTypeLabels": {
     "SEP_LAND": "SEP (Land)",
     "SEP_SEA": "SEP (See)",

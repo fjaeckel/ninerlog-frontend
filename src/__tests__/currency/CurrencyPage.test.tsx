@@ -120,6 +120,30 @@ describe('CurrencyPage', () => {
     expect(screen.getByTestId('pax-gpl-experience')).toHaveTextContent('150 min to go');
   });
 
+  it('explains a missing UL passenger authorisation without calling it not current', () => {
+    vi.spyOn(useCurrencyHook, 'useAllCurrencyStatus').mockReturnValue({
+      data: {
+        ratings: [],
+        passengerCurrency: [
+          {
+            classType: 'ULTRALIGHT', ulKind: 'THREE_AXIS', regulatoryAuthority: 'DULV', dayStatus: 'unknown', nightStatus: 'unknown',
+            dayLandings: 4, nightLandings: 0, dayRequired: 3, nightRequired: 0, nightPrivilege: false,
+            messageKey: 'pax.ul_authorisation_missing',
+          },
+        ],
+      },
+      isLoading: false, error: null,
+    } as any);
+    vi.spyOn(useCredentialsHook, 'useCredentials').mockReturnValue({ data: [], isLoading: false, error: null } as any);
+
+    renderWithProviders(<CurrencyPage />);
+    const card = screen.getByTestId('passenger-currency-ULTRALIGHT');
+    expect(card).toHaveTextContent('no passenger authorisation');
+    expect(card).toHaveTextContent('Unconfirmed');
+    expect(card).not.toHaveTextContent('Not Current');
+    expect(screen.getByRole('link', { name: 'Record it under Licenses' })).toHaveAttribute('href', '/licenses');
+  });
+
   it('shows license header with rating count', () => {
     vi.spyOn(useCurrencyHook, 'useAllCurrencyStatus').mockReturnValue({
       data: {

@@ -15,7 +15,7 @@
  *
  * Add a target whenever you add a screen.
  */
-import { flightRevisions, flights, licenses, logbookMode, logbookModeOff, logbookModeOffRequired } from './fixtures.mjs';
+import { currency, flightRevisions, flights, licenses, logbookMode, logbookModeOff, logbookModeOffRequired } from './fixtures.mjs';
 
 const signInfo = {
   status: 'pending', flightDate: '2026-08-12', aircraftReg: 'D-EABC', aircraftType: 'C172',
@@ -577,6 +577,17 @@ export const TARGETS = [
   },
   { name: 'licenses', path: '/licenses' },
   {
+    name: 'licenses-ul-passenger-auth',
+    path: '/licenses',
+    respond: (_method, path) => (path === '/licenses/l4/privileges' ? { body: [] } : undefined),
+    act: async (page) => {
+      const row = page.getByTestId('ul-passenger-auth');
+      await row.getByRole('button').first().click();
+      await row.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+    },
+  },
+  {
     name: 'licenses-modal-ul',
     path: '/licenses',
     act: async (page) => {
@@ -629,6 +640,21 @@ export const TARGETS = [
   },
   { name: 'credentials', path: '/credentials' },
   { name: 'currency', path: '/currency' },
+  {
+    name: 'currency-ul-auth-missing',
+    path: '/currency',
+    respond: (_method, path) => (path === '/currency' ? {
+      body: {
+        ...currency,
+        passengerCurrency: currency.passengerCurrency.map((p) => (p.ulKind
+          ? { ...p, dayStatus: 'unknown', messageKey: 'pax.ul_authorisation_missing' } : p)),
+      },
+    } : undefined),
+    act: async (page) => {
+      await page.getByTestId('pax-ul-authorisation').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+    },
+  },
   { name: 'currency-builder', path: '/currency/builder' },
   { name: 'people', path: '/people' },
   { name: 'quicklog', path: '/quicklog' },

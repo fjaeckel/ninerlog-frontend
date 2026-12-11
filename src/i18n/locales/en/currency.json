@@ -7,6 +7,7 @@
   "ratingCurrency": "Rating & License Currency",
   "passengerCurrency": "Passenger Currency",
   "passengerCurrencyDesc": "Recent landings required to carry passengers. You can still fly solo without passenger currency.",
+  "recordPassengerAuth": "Record it under Licenses",
   "aircraftRecency": {
     "title": "90-Day Recency by Model & Registration",
     "description": "Informational familiarity indicator: {{required}} takeoffs and landings as pilot flying in the preceding 90 days, styled after EASA FCL.060(b). Landings count when you were the pilot flying (including dual instruction) — not only solo. The regulatory passenger currency above is evaluated per class/type.",
@@ -30,6 +31,7 @@
   "noCredentials": "No credentials found. Add medicals and certificates to track validity.",
   "credentials": "Credentials",
   "status": {
+    "unconfirmed": "Unconfirmed",
     "current": "Current",
     "expiring": "Expiring Soon",
     "expired": "Expired",
@@ -243,6 +245,7 @@
       "day_current_night_not_one": "Day current, night not current — {{needed}} more night landing needed, or hold a valid IR.",
       "day_current_night_not_other": "Day current, night not current — {{needed}} more night landings needed, or hold a valid IR.",
       "current_day_privilege_separate": "Flight experience met — the passenger endorsement is proved separately.",
+      "ul_authorisation_missing": "Flight experience met, but no passenger authorisation (LuftPersV §84a) is recorded on this licence.",
       "gpl_experience_not_met": "Passengers only after 10 h as PIC on gyroplanes since your GPL was issued — {{needed}} min to go (FCL.205.G(a)(2))."
     },
     "flight_review": {

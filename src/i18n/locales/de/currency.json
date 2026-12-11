@@ -7,6 +7,7 @@
   "ratingCurrency": "Berechtigungs- & Lizenz-Gültigkeit",
   "passengerCurrency": "Passagier-Recency",
   "passengerCurrencyDesc": "Landungen, die du für die Passagiermitnahme brauchst. Ohne Passagiere darfst du weiterhin fliegen.",
+  "recordPassengerAuth": "Unter Lizenzen eintragen",
   "aircraftRecency": {
     "title": "90-Tage-Recency nach Muster & Kennzeichen",
     "description": "Informativer Vertrautheitsindikator: {{required}} Starts und Landungen als steuernder Pilot (pilot flying) in den letzten 90 Tagen, angelehnt an EASA FCL.060(b). Landungen zählen, wenn du selbst gesteuert hast (auch mit Fluglehrer) — nicht nur solo. Die regulatorische Passagier-Recency oben wird je Klasse/Muster bewertet.",
@@ -30,6 +31,7 @@
   "noCredentials": "Keine Nachweise gefunden. Füge Medicals und Zeugnisse hinzu.",
   "credentials": "Nachweise",
   "status": {
+    "unconfirmed": "Unbestätigt",
     "current": "Gültig",
     "expiring": "Läuft bald ab",
     "expired": "Abgelaufen",
@@ -243,6 +245,7 @@
       "day_current_night_not_one": "Tag gültig, Nacht nicht gültig — {{needed}} weitere Nachtlandung erforderlich, oder eine gültige IR.",
       "day_current_night_not_other": "Tag gültig, Nacht nicht gültig — {{needed}} weitere Nachtlandungen erforderlich, oder eine gültige IR.",
       "current_day_privilege_separate": "Flugerfahrung erfüllt — die Passagierberechtigung muss separat nachgewiesen werden.",
+      "ul_authorisation_missing": "Flugerfahrung erfüllt, aber für diese Lizenz ist keine Passagierberechtigung (LuftPersV §84a) eingetragen.",
       "gpl_experience_not_met": "Passagiere erst nach 10 h als PIC auf Tragschraubern seit Ausstellung der GPL — noch {{needed}} min (FCL.205.G(a)(2))."
     },
     "flight_review": {
