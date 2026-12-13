@@ -224,7 +224,7 @@
     "allDecimal": "Use decimal hours for all duration columns",
     "mapColumn": "Map {{column}}",
     "column": "Duration units for {{column}}",
-    "auto": "Legacy automatic units",
+    "auto": "Automatic units",
     "decimal": "Decimal hours (1.5 = 90 min)",
     "minutes": "Integer minutes (90 = 90 min)",
     "dateColumn": "Date format for {{column}}",
@@ -232,6 +232,15 @@
     "conflictColumn": "Conflicting total policy for {{column}}",
     "review": "Reject rows whose total differs from the calculated time",
     "recorded": "Keep the supplied total as an entered total",
-    "calculated": "Use the calculated total (default)"
+    "calculated": "Use the calculated total (default)",
+    "dateFallback": "Rows that don't match this format fall back to automatic detection.",
+    "disclosure": "Units, dates and totals",
+    "duplicateTotal": "Total time can be mapped to one column only. Choose one of: {{columns}}."
+  },
+  "dateFormats": {
+    "custom": "Format suggested by the template",
+    "day": "D",
+    "month": "M",
+    "year": "Y"
   }
 }

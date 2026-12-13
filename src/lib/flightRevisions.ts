@@ -34,7 +34,7 @@ export const FLIGHT_FIELD_LABEL_KEYS: Record<keyof Flight, string> = {
   onBlockTime: 'fields.onBlockTime',
   departureTime: 'fields.takeoffTime',
   arrivalTime: 'fields.landingTime',
-  manualTotalTime: 'hobbs.total',
+  manualTotalTime: 'logbook:history.fields.manualTotalTime',
   picTimeOverride: 'logbook:history.fields.picTimeOverride',
   dualTimeOverride: 'logbook:history.fields.dualTimeOverride',
   flightTimeMethod: 'hobbs.method',

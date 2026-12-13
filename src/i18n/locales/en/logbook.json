@@ -57,7 +57,8 @@
       "departureAirportName": "Departure airport name",
       "arrivalAirportName": "Arrival airport name",
       "picTimeOverride": "PIC time set by hand",
-      "dualTimeOverride": "Dual received set by hand"
+      "dualTimeOverride": "Dual received set by hand",
+      "manualTotalTime": "Entered total"
     }
   },
   "source": {

@@ -142,6 +142,7 @@ describe('ImportPage', () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'sim.csv', { type: 'text/csv' })] } });
     await screen.findByText('Column Mapping');
+    fireEvent.click(screen.getByRole('button', { name: 'Units, dates and totals' }));
     expect(screen.getByLabelText('Duration units for Sim')).toHaveValue('auto');
     fireEvent.click(screen.getByRole('button', { name: /decimal hours/i }));
     expect(screen.getByLabelText('Duration units for Sim')).toHaveValue('decimal_hours');
@@ -160,6 +161,7 @@ describe('ImportPage', () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['Total time\n90'], 'minutes.csv', { type: 'text/csv' })] } });
     await screen.findByText('Column Mapping');
+    fireEvent.click(screen.getByRole('button', { name: 'Units, dates and totals' }));
     expect(screen.getByLabelText('Duration units for Total time')).toHaveValue('minutes');
   });
 
