@@ -31,6 +31,8 @@ const baseFlight = {
   createdAt: '2026-08-14T12:00:00Z', updatedAt: '2026-08-14T12:00:00Z',
 };
 
+const tile = (label: string) => screen.getByText(label).closest('.rounded-lg');
+
 const renderPage = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -57,7 +59,9 @@ describe('FlightDetailPage flight time source', () => {
   it('T9: a Hobbs flight shows its method and readings', () => {
     flightState.data = { ...baseFlight, flightTimeMethod: 'hobbs', hobbsStartTenths: 15234, hobbsEndTenths: 15247, totalTime: 78 };
     renderPage();
-    expect(screen.getByRole('heading', { name: 'Total Flight Time' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Flight times' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Total Flight Time' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Total Flight Time')).toHaveLength(1);
     expect(screen.getByText('Hobbs Time')).toBeInTheDocument();
     expect(screen.getByText('1523,4')).toBeInTheDocument();
   });
@@ -67,5 +71,30 @@ describe('FlightDetailPage flight time source', () => {
     renderPage();
     expect(screen.getByText('Flight Time Tracking Method')).toBeInTheDocument();
     expect(screen.getByText('Total flight time · entered override')).toBeInTheDocument();
+  });
+
+  it('a missing Hobbs reading shows a dash, not an empty tile', () => {
+    flightState.data = { ...baseFlight, flightTimeMethod: 'hobbs', hobbsStartTenths: 15234, hobbsEndTenths: null, manualTotalTime: 78, totalTime: 78 };
+    renderPage();
+    expect(tile('Hobbs End')).toHaveTextContent('—');
+    expect(tile('Hobbs Start')).toHaveTextContent('1523,4');
+  });
+
+  it('marks entered PIC and dual credits, including an explicit zero', () => {
+    flightState.data = { ...baseFlight, flightTimeMethod: 'manual', manualTotalTime: 90, totalTime: 90, picTime: 0, picTimeOverride: true, dualTime: 90, dualTimeOverride: true };
+    renderPage();
+    const pic = tile('PIC Time');
+    expect(pic).toHaveTextContent('0h 0m');
+    expect(pic).toHaveTextContent('Entered');
+    expect(tile('Dual Time')).toHaveTextContent('1h 30m');
+    expect(tile('Dual Time')).toHaveTextContent('Entered');
+    expect(screen.getAllByText('Entered')).toHaveLength(2);
+  });
+
+  it('A2: a block flight without entered credits shows no entered marker', () => {
+    flightState.data = { ...baseFlight, dualTime: 0 };
+    renderPage();
+    expect(screen.queryByText('Entered')).not.toBeInTheDocument();
+    expect(screen.queryByText('Dual Time')).not.toBeInTheDocument();
   });
 });

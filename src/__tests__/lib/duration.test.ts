@@ -20,6 +20,13 @@ describe('formatDuration', () => {
     });
   });
 
+  describe('decimal format with comma separator', () => {
+    it('formats zero minutes with the same separator as other values', () => {
+      expect(formatDuration(0, 'decimal', 'comma')).toBe('0,0h');
+      expect(formatDuration(90, 'decimal', 'comma')).toBe('1,5h');
+    });
+  });
+
   describe('decimal format with dot separator', () => {
     it('formats zero minutes', () => {
       expect(formatDuration(0, 'decimal', 'dot')).toBe('0.0h');

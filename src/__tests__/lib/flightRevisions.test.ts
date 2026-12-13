@@ -60,6 +60,14 @@ const fmtFor = (lng: string): RevisionValueFormatters => ({
 const fmt = fmtFor('en');
 
 describe('flightRevisions', () => {
+  it('labels the entered total apart from the total time', () => {
+    expect(resolve(revisionFieldLabelKey('manualTotalTime'), 'en')).toBe('Entered total');
+    expect(resolve(revisionFieldLabelKey('manualTotalTime'), 'de')).toBe('Eingegebene Gesamtzeit');
+    for (const lng of LANGUAGES) {
+      expect(resolve(revisionFieldLabelKey('manualTotalTime'), lng)).not.toBe(resolve(revisionFieldLabelKey('totalTime'), lng));
+    }
+  });
+
   describe.each(LANGUAGES)('labels in %s', (lng) => {
     it.each(Object.keys(ALL_FLIGHT_FIELDS))('labels the Flight field %s', (field) => {
       const key = revisionFieldLabelKey(field);

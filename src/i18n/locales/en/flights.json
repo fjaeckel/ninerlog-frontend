@@ -322,7 +322,9 @@
     "close": "Close",
     "created": "Created {{date}}",
     "updated": "Updated {{date}}",
-    "device": "Device"
+    "device": "Device",
+    "entered": "Entered",
+    "flightTimes": "Flight times"
   },
   "form": {
     "lockedBySignature": "This flight is locked by an instructor signature and can't be edited. Void the signature (on the flight detail page) to make changes.",

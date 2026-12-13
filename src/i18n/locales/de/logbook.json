@@ -57,7 +57,8 @@
       "departureAirportName": "Name des Startflugplatzes",
       "arrivalAirportName": "Name des Zielflugplatzes",
       "picTimeOverride": "PIC-Zeit manuell gesetzt",
-      "dualTimeOverride": "Schulungszeit manuell gesetzt"
+      "dualTimeOverride": "Doppelsteuer manuell gesetzt",
+      "manualTotalTime": "Eingegebene Gesamtzeit"
     }
   },
   "source": {
