@@ -714,6 +714,16 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
               placeholder="D-EFGH"
               autoComplete="off"
               onFocus={() => setShowSuggestions(true)}
+              onBlur={(e) => {
+                register('aircraftReg').onBlur(e);
+                setShowSuggestions(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && showSuggestions) {
+                  e.stopPropagation();
+                  setShowSuggestions(false);
+                }
+              }}
               onChange={(e) => {
                 register('aircraftReg').onChange(e);
                 setShowSuggestions(true);
@@ -731,6 +741,8 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
                     key={ac.id}
                     type="button"
                     className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors flex justify-between items-center"
+                    tabIndex={-1}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => selectAircraft(ac)}
                   >
                     <span className="font-medium text-slate-800 dark:text-slate-100">{ac.registration}</span>

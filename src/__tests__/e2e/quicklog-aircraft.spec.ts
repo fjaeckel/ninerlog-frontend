@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createTestUser, injectAuth, seedAircraft, type AuthContext } from './helpers';
+import { apiCall, createTestUser, injectAuth, seedAircraft, type AuthContext } from './helpers';
 
 test.describe('QuickLog aircraft selection', () => {
   let auth: AuthContext;
@@ -27,7 +27,8 @@ test.describe('QuickLog aircraft selection', () => {
 
   test('should fold inactive aircraft into their own group in the dropdown', async ({ page }) => {
     await seedAircraft(page, auth.accessToken, { registration: 'D-EACV', type: 'C172' });
-    await seedAircraft(page, auth.accessToken, { registration: 'D-EINA', type: 'C150', isActive: false });
+    const inactive = await seedAircraft(page, auth.accessToken, { registration: 'D-EINA', type: 'C150' });
+    await apiCall(page, 'PATCH', `/aircraft/${inactive.id}`, { isActive: false }, auth.accessToken);
     await page.goto('/quicklog');
     await expect(page.getByRole('heading', { name: 'Quick Log' })).toBeVisible({ timeout: 15000 });
 
