@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FolderOpen,
@@ -19,6 +20,8 @@ import SupportedLogbooks from './SupportedLogbooks';
 import RestoreBackup from './RestoreBackup';
 import { SummaryCard } from './SummaryCard';
 import { ImportPreviewTable } from './ImportPreviewTable';
+import { dateFormatOptions } from './dateFormats';
+import { needsUnitOptions } from './unitOptions';
 
 const CSV_ACCEPT = '.csv,.txt';
 
@@ -38,6 +41,14 @@ const IMPORT_FIELDS = [
   { value: 'onBlockTime', labelKey: 'fields.onBlockTime' },
   { value: 'departureTime', labelKey: 'fields.departureTime' },
   { value: 'arrivalTime', labelKey: 'fields.arrivalTime' },
+  { value: 'flightTimeMethod', labelKey: 'fields.flightTimeMethod' },
+  { value: 'hobbsStart', labelKey: 'fields.hobbsStart' },
+  { value: 'hobbsEnd', labelKey: 'fields.hobbsEnd' },
+  { value: 'manualTotalTime', labelKey: 'fields.manualTotalTime' },
+  { value: 'picTime', labelKey: 'fields.picTime' },
+  { value: 'dualTime', labelKey: 'fields.dualTime' },
+  { value: 'picTimeOverride', labelKey: 'fields.picTimeOverride' },
+  { value: 'dualTimeOverride', labelKey: 'fields.dualTimeOverride' },
   { value: 'totalTime', labelKey: 'fields.totalTime' },
   { value: 'isPic', labelKey: 'fields.isPic' },
   { value: 'isDual', labelKey: 'fields.isDual' },
@@ -89,6 +100,8 @@ const AIRCRAFT_ATTRIBUTE_FIELDS: readonly ImportField[] = [
   'aircraftIsTailwheel',
 ];
 
+const DURATION_FIELDS = new Set(['totalTime', 'manualTotalTime', 'picTime', 'dualTime', 'isDual', 'nightTime', 'crossCountryTime', 'ifrTime', 'actualInstrumentTime', 'simulatedInstrumentTime', 'simulatedFlightTime', 'dualGivenTime']);
+
 type Step = 'upload' | 'mapping' | 'preview' | 'result';
 type Mode = 'csv' | 'json';
 
@@ -101,6 +114,7 @@ export default function ImportPage() {
   const [previewData, setPreviewData] = useState<ImportPreviewResponse | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unitOptionsOpen, setUnitOptionsOpen] = useState(false);
 
   const upload = useUploadImport();
   const preview = usePreviewImport();
@@ -111,7 +125,7 @@ export default function ImportPage() {
     try {
       const data = await upload.mutateAsync(file);
       setUploadData(data);
-      setMappings(data.suggestedMappings || []);
+      setMappings(data.suggestedMappings ?? []);
       setStep('mapping');
     } catch (err: any) {
       setError(err.message || t('uploadFailed'));
@@ -126,6 +140,15 @@ export default function ImportPage() {
     return !mapping || mapping.targetField === 'ignore';
   }).length;
 
+  const unitOptionsNeeded = needsUnitOptions(mappings, uploadData?.suggestedMappings ?? []);
+  const [unitOptionsWereNeeded, setUnitOptionsWereNeeded] = useState(unitOptionsNeeded);
+  if (unitOptionsNeeded !== unitOptionsWereNeeded) {
+    setUnitOptionsWereNeeded(unitOptionsNeeded);
+    if (unitOptionsNeeded) setUnitOptionsOpen(true);
+  }
+  const totalTimeColumns = mappings.filter((m) => m.targetField === 'totalTime').map((m) => m.sourceColumn);
+  const duplicateTotalTime = totalTimeColumns.length > 1;
+
   const mapsSimulator = mappings.some((m) => m.targetField === 'simulatedFlightTime' || m.targetField === 'fstdType');
   const mapsAircraftAttributes = mappings.some((m) => AIRCRAFT_ATTRIBUTE_FIELDS.includes(m.targetField));
 
@@ -134,15 +157,19 @@ export default function ImportPage() {
       const existing = prev.find((m) => m.sourceColumn === sourceColumn);
       if (existing) {
         return prev.map((m) =>
-          m.sourceColumn === sourceColumn ? { ...m, targetField: targetField as any } : m
+          m.sourceColumn === sourceColumn ? { ...m, targetField: targetField as ImportColumnMapping['targetField'] } : m
         );
       }
-      return [...prev, { sourceColumn, targetField: targetField as any, durationFormat: 'auto' }];
+      return [...prev, { sourceColumn, targetField: targetField as ImportColumnMapping['targetField'], durationFormat: 'auto', totalTimePolicy: 'calculated' }];
     });
   };
 
+  const updateMappingOptions = (sourceColumn: string, options: Partial<ImportColumnMapping>) => {
+    setMappings((prev) => prev.map((m) => m.sourceColumn === sourceColumn ? { ...m, ...options } : m));
+  };
+
   const handlePreview = async () => {
-    if (!uploadData) return;
+    if (!uploadData || duplicateTotalTime) return;
     setError(null);
     try {
       const data = await preview.mutateAsync({
@@ -178,6 +205,7 @@ export default function ImportPage() {
     setPreviewData(null);
     setResult(null);
     setError(null);
+    setUnitOptionsOpen(false);
   };
 
   const handleSwitchMode = (next: Mode) => {
@@ -325,16 +353,40 @@ export default function ImportPage() {
               </div>
             )}
 
+            <button
+              type="button"
+              aria-expanded={unitOptionsOpen}
+              aria-controls="import-unit-options"
+              onClick={() => setUnitOptionsOpen((open) => !open)}
+              className="mb-2 flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
+            >
+              <ChevronDown className={`h-4 w-4 transition-transform ${unitOptionsOpen ? '' : '-rotate-90'}`} aria-hidden="true" />
+              {t('durationUnits.disclosure')}
+            </button>
+            {unitOptionsOpen && (
+              <div id="import-unit-options" className="mb-4">
+                <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{t('durationUnits.help')}</p>
+                <button type="button" className="btn-secondary" onClick={() => setMappings((prev) => prev.map((m) => DURATION_FIELDS.has(m.targetField) ? { ...m, durationUnit: 'decimal_hours' } : m))}>{t('durationUnits.allDecimal')}</button>
+              </div>
+            )}
+
+            {duplicateTotalTime && (
+              <p role="alert" className="form-error mb-3">{t('durationUnits.duplicateTotal', { columns: totalTimeColumns.join(', ') })}</p>
+            )}
+
             <div className="space-y-2">
-              {uploadData.columns.map((col) => {
+              {uploadData.columns.map((col, index) => {
                 const mapping = mappings.find((m) => m.sourceColumn === col);
+                const duplicate = duplicateTotalTime && mapping?.targetField === 'totalTime';
                 return (
-                  <div key={col} className="flex items-center gap-3 py-2 border-b border-slate-100 dark:border-slate-700 last:border-0">
+                  <div key={col} className={`flex ${unitOptionsOpen ? 'flex-wrap ' : ''}items-center gap-3 py-2 border-b border-slate-100 dark:border-slate-700 last:border-0`}>
                     <span className="flex-1 text-sm font-medium text-slate-700 dark:text-slate-300 truncate" title={col}>
                       {col}
                     </span>
                     <ArrowRight className="w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
                     <select
+                      aria-label={t('durationUnits.mapColumn', { column: col })}
+                      aria-invalid={duplicate || undefined}
                       value={mapping?.targetField || 'ignore'}
                       onChange={(e) => updateMapping(col, e.target.value)}
                       className="input text-sm w-48"
@@ -343,6 +395,27 @@ export default function ImportPage() {
                         <option key={f.value} value={f.value}>{t(f.labelKey)}</option>
                       ))}
                     </select>
+                    {unitOptionsOpen && mapping && DURATION_FIELDS.has(mapping.targetField) && <select
+                      aria-label={t('durationUnits.column', { column: col })} value={mapping.durationUnit ?? (mapping.durationFormat === 'decimal' ? 'decimal_hours' : mapping.durationFormat ?? 'auto')}
+                      onChange={(e) => updateMappingOptions(col, { durationUnit: e.target.value as ImportColumnMapping['durationUnit'], durationFormat: 'auto' })} className="input text-sm w-48">
+                      <option value="auto">{t('durationUnits.auto')}</option>
+                      <option value="decimal_hours">{t('durationUnits.decimal')}</option>
+                      <option value="minutes">{t('durationUnits.minutes')}</option>
+                    </select>}
+                    {unitOptionsOpen && mapping?.targetField === 'date' && <div className="w-full sm:w-auto">
+                      <select aria-label={t('durationUnits.dateColumn', { column: col })} aria-describedby={`date-fallback-${index}`} value={mapping.dateFormat ?? ''}
+                        onChange={(e) => updateMappingOptions(col, { dateFormat: e.target.value })} className="input text-sm w-48">
+                        <option value="">{t('durationUnits.detectDate')}</option>
+                        {dateFormatOptions(mapping.dateFormat, t).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                      <p id={`date-fallback-${index}`} className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('durationUnits.dateFallback')}</p>
+                    </div>}
+                    {unitOptionsOpen && mapping?.targetField === 'totalTime' && <select aria-label={t('durationUnits.conflictColumn', { column: col })} value={mapping.totalTimePolicy ?? 'calculated'}
+                      onChange={(e) => updateMappingOptions(col, { totalTimePolicy: e.target.value as ImportColumnMapping['totalTimePolicy'] })} className="input text-sm w-full sm:w-64">
+                      <option value="calculated">{t('durationUnits.calculated')}</option>
+                      <option value="review">{t('durationUnits.review')}</option>
+                      <option value="recorded">{t('durationUnits.recorded')}</option>
+                    </select>}
                   </div>
                 );
               })}
@@ -377,7 +450,7 @@ export default function ImportPage() {
           )}
 
           <div className="flex gap-3">
-            <button onClick={handlePreview} disabled={preview.isPending} className="btn-primary flex-1">
+            <button onClick={handlePreview} disabled={preview.isPending || duplicateTotalTime} className="btn-primary flex-1">
               {preview.isPending ? t('validating') : t('validatePreview')}
             </button>
             <button onClick={handleReset} className="btn-secondary">{t('common:cancel')}</button>

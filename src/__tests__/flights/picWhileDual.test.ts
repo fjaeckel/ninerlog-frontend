@@ -70,3 +70,23 @@ describe('picWhileDualPayload', () => {
     expect(picWhileDualPayload(true, true, false)).toEqual({ isPic: true });
   });
 });
+
+describe('showPicWhileDual with an entered dual credit', () => {
+  it('shows with a positive dual credit for an FAA licence holder without an instructor', () => {
+    expect(showPicWhileDual({ receivingInstruction: false, licences: faa, declared: false, dualCredit: true })).toBe(true);
+  });
+
+  it('G1/G2: folds for EASA-only pilots and pilots without a licence', () => {
+    expect(showPicWhileDual({ receivingInstruction: false, licences: easa, declared: false, dualCredit: true })).toBe(false);
+    expect(showPicWhileDual({ receivingInstruction: false, licences: [], declared: false, dualCredit: true })).toBe(false);
+  });
+
+  it('data always wins: shows on a declared flight with a dual credit', () => {
+    expect(showPicWhileDual({ receivingInstruction: false, licences: easa, declared: true, dualCredit: true })).toBe(true);
+  });
+
+  it('keeps the crew and licence rule without one', () => {
+    expect(showPicWhileDual({ receivingInstruction: false, licences: faa, declared: false, dualCredit: false })).toBe(false);
+    expect(showPicWhileDual({ receivingInstruction: true, licences: faa, declared: false, dualCredit: false })).toBe(true);
+  });
+});

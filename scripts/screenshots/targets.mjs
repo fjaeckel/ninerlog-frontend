@@ -107,6 +107,21 @@ const ROSTER_UPLOAD = {
   },
 };
 
+const HOBBS_UPLOAD = {
+  status: 200,
+  body: {
+    ...ROSTER_UPLOAD.body,
+    uploadToken: 'imp_hobbs',
+    columns: [...ROSTER_CSV_COLUMNS, 'Hobbs Out', 'Hobbs In', 'Total'],
+    suggestedMappings: [
+      ...ROSTER_UPLOAD.body.suggestedMappings,
+      { sourceColumn: 'Hobbs Out', targetField: 'hobbsStart', durationFormat: 'auto' },
+      { sourceColumn: 'Hobbs In', targetField: 'hobbsEnd', durationFormat: 'auto' },
+      { sourceColumn: 'Total', targetField: 'totalTime', durationFormat: 'auto' },
+    ],
+  },
+};
+
 function uploadResponder(response) {
   return (method, path) => (method === 'POST' && path === '/imports/upload' ? response : undefined);
 }
@@ -188,6 +203,32 @@ const picWhileDualFlight = (declared) => {
 };
 
 export const TARGETS = [
+  ...['block', 'hobbs', 'manual'].flatMap((method) => ['source', 'pilot', 'instrument'].map((view) => ({
+    name: `flight-time-${method}-${view}`,
+    path: '/flights',
+    user: { defaultFlightTimeMethod: method, timeDisplayFormat: 'decimal', decimalSeparator: 'dot' },
+    act: async (page) => {
+      await page.getByRole('button', { name: /log flight|flug eintragen/i }).first().click();
+      if (method === 'block') await page.getByRole('button', { name: /hobbs, entered total|hobbs, erfasste gesamtzeit/i }).click();
+      if (method === 'manual') await page.locator('#manualTotalTime').fill('1.5');
+      if (method === 'hobbs') {
+        await page.locator('#hobbsStart').fill('1523.4');
+        await page.locator('#hobbsEnd').fill('1524.7');
+      }
+      if (view === 'pilot') {
+        await page.locator('#picTime').fill('1.1');
+        await page.locator('#dualTime').fill('1.5');
+        await page.locator('#picTime').scrollIntoViewIfNeeded();
+      } else if (view === 'instrument') {
+        await page.getByRole('button', { name: /Instrument.*IFR/i }).click();
+        await page.locator('#simulatedInstrumentTime').fill('30');
+        await page.locator('#actualInstrumentTime').scrollIntoViewIfNeeded();
+      }
+      await page.locator('#flightTimeMethod').focus();
+      if (view !== 'source') await page.locator(view === 'pilot' ? '#picTime' : '#actualInstrumentTime').evaluate((element, section) => element.closest(section === 'pilot' ? 'fieldset' : '.grid').scrollIntoView({ block: 'center' }), view);
+    },
+  }))),
+
   { name: 'dashboard', path: '/dashboard' },
   { name: 'flights', path: '/flights' },
   {
@@ -303,6 +344,46 @@ export const TARGETS = [
       await page.getByRole('radio', { name: /simulator/i }).click();
       await page.waitForTimeout(300);
     },
+  },
+  {
+    name: 'flights-modal-decimal', path: '/flights',
+    user: { defaultFlightTimeMethod: 'manual', timeDisplayFormat: 'decimal', decimalSeparator: 'dot' },
+    act: async (page) => {
+      await page.getByRole('button', { name: /log flight|flug eintragen/i }).first().click();
+      await page.locator('#manualTotalTime').fill('1.5');
+      await page.locator('#picTime').fill('1.1');
+      await page.locator('#dualTime').fill('1.5');
+      await page.getByRole('button', { name: /Instrument.*IFR/i }).click();
+      await page.locator('#simulatedInstrumentTime').fill('30');
+    },
+  },
+  {
+    name: 'flights-modal-hobbs',
+    path: '/flights',
+    user: { defaultFlightTimeMethod: 'hobbs', decimalSeparator: 'dot' },
+    act: async (page) => {
+      await page.getByRole('button', { name: /log flight|flug eintragen/i }).first().click();
+      await page.locator('#hobbsStart').fill('1523.4');
+      await page.locator('#hobbsEnd').fill('1524.7');
+    },
+  },
+  {
+    name: 'flight-detail-hobbs',
+    path: '/flights/f1',
+    routes: { '/flights/f1': { ...flights[0], flightTimeMethod: 'hobbs', hobbsStartTenths: 15234, hobbsEndTenths: 15247, totalTime: 78, isPic: true, isDual: false, picTime: 78, soloTime: 78, crossCountryTime: 78 } },
+    act: async (page) => { await page.getByText(/^(hobbs time|hobbs-zeit)$/i).waitFor(); },
+  },
+  {
+    name: 'flight-detail-hobbs-missing',
+    path: '/flights/f1',
+    routes: { '/flights/f1': { ...flights[0], flightTimeMethod: 'hobbs', hobbsStartTenths: 15234, hobbsEndTenths: null, manualTotalTime: 78, totalTime: 78, isPic: true, isDual: false, picTime: 78, soloTime: 78, crossCountryTime: 78 } },
+    act: async (page) => { await page.getByText(/^(hobbs time|hobbs-zeit)$/i).waitFor(); },
+  },
+  {
+    name: 'flight-detail-entered',
+    path: '/flights/f1',
+    routes: { '/flights/f1': { ...flights[0], flightTimeMethod: 'manual', manualTotalTime: 90, totalTime: 90, isPic: false, isDual: true, picTime: 0, picTimeOverride: true, dualTime: 90, dualTimeOverride: true, soloTime: 0, crossCountryTime: 90 } },
+    act: async (page) => { await page.getByText(/^(entered flight time|eingegebene flugzeit|flugzeit eingeben)$/i).waitFor(); },
   },
   { name: 'flight-detail', path: '/flights/f1' },
   {
@@ -725,6 +806,12 @@ export const TARGETS = [
     name: 'import-mapping',
     path: '/import',
     respond: uploadResponder(ROSTER_UPLOAD),
+    act: uploadRoster,
+  },
+  {
+    name: 'import-mapping-advanced',
+    path: '/import',
+    respond: uploadResponder(HOBBS_UPLOAD),
     act: uploadRoster,
   },
   importPreviewTarget('import-preview-errors'),

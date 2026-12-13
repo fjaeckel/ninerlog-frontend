@@ -1,3 +1,4 @@
+import { formatHobbsReading } from '../../lib/hobbs';
 import { useState, type ReactNode } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -40,7 +41,7 @@ export default function FlightDetailPage() {
   const { data: flight, isLoading, error } = useFlight(flightId || '');
   const deleteFlight = useDeleteFlight();
   const [showEditForm, setShowEditForm] = useState(false);
-  const { fmtDateTime, fmtDateLong, fmtDuration } = useFormatPrefs();
+  const { fmtDateTime, fmtDateLong, fmtDuration, decSep: decimalSeparator } = useFormatPrefs();
   const selfName = useAuthStore((s) => s.user?.name);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -75,6 +76,8 @@ export default function FlightDetailPage() {
     );
   }
 
+  const blockOnly = (flight.flightTimeMethod ?? 'block') === 'block' && flight.manualTotalTime == null &&
+    flight.hobbsStartTenths == null && flight.hobbsEndTenths == null;
   const picName = displayPicName(flight, selfName);
   const totalLandings = flight.allLandings;
   const totalTakeoffs = flight.takeoffsDay + flight.takeoffsNight;
@@ -115,8 +118,8 @@ export default function FlightDetailPage() {
 
   // Only the times this flight actually logged get a tile.
   const timeTiles = [
-    { key: 'pic', label: t('fields.picTime'), minutes: flight.picTime },
-    { key: 'dual', label: t('detail.dualTime'), minutes: flight.dualTime },
+    { key: 'pic', label: t('fields.picTime'), minutes: flight.picTime, entered: !!flight.picTimeOverride },
+    { key: 'dual', label: t('detail.dualTime'), minutes: flight.dualTime, entered: !!flight.dualTimeOverride },
     { key: 'solo', label: t('fields.soloTime'), minutes: flight.soloTime },
     { key: 'crossCountry', label: t('detail.crossCountry'), minutes: flight.crossCountryTime },
     { key: 'night', label: t('fields.nightTime'), minutes: flight.nightTime },
@@ -126,7 +129,7 @@ export default function FlightDetailPage() {
     { key: 'relief', label: t('fields.reliefTime'), minutes: flight.reliefTime ?? 0 },
     { key: 'examiner', label: t('fields.examinerTime'), minutes: flight.examinerTime ?? 0 },
     { key: 'dualGiven', label: t('detail.dualGiven'), minutes: flight.dualGivenTime ?? 0 },
-  ].filter((tile) => tile.minutes > 0);
+  ].filter((tile) => tile.minutes > 0 || tile.entered);
 
   const instrumentTiles = [
     { key: 'ifr', label: t('fields.ifrTime'), value: flight.ifrTime, format: fmtDuration },
@@ -298,17 +301,23 @@ export default function FlightDetailPage() {
         <div className="flex flex-col gap-4 md:col-start-2 md:row-span-2 xl:row-span-1">
           {/* Flight Times */}
           <div className="card">
-            <h2 className="section-title mb-3">{t('detail.blockTimes')}</h2>
+            <h2 className="section-title mb-3">{t(blockOnly ? 'detail.blockTimes' : 'detail.flightTimes')}</h2>
             <DataTileGrid>
               <DataTile
-                label={t('detail.totalBlockTime')}
+                label={t(blockOnly ? 'detail.totalBlockTime' : 'hobbs.total')}
                 value={fmtDuration(flight.totalTime)}
                 mono
                 emphasis
               />
+              {!blockOnly && <DataTile label={t('hobbs.method')} value={t(flight.flightTimeMethod === 'manual' ? 'durationEntry.manual' : flight.flightTimeMethod === 'hobbs' ? 'hobbs.hobbs' : 'hobbs.block')} />}
+              {(flight.hobbsStartTenths != null || flight.hobbsEndTenths != null) && <>
+                <DataTile label={t('hobbs.hobbsStart')} value={formatHobbsReading(flight.hobbsStartTenths, decimalSeparator) || '—'} mono />
+                <DataTile label={t('hobbs.hobbsEnd')} value={formatHobbsReading(flight.hobbsEndTenths, decimalSeparator) || '—'} mono />
+              </>}
+              {flight.manualTotalTime != null && flight.flightTimeMethod !== 'manual' && <DataTile label={t('timeSource.overriddenTotal')} value={fmtDuration(flight.manualTotalTime)} />}
               <DataTile label={t('detail.pilotFunction')} value={pilotFunction} />
-              {timeTiles.map(({ key, label, minutes }) => (
-                <DataTile key={key} label={label} value={fmtDuration(minutes)} mono />
+              {timeTiles.map(({ key, label, minutes, entered }) => (
+                <DataTile key={key} label={label} value={fmtDuration(minutes)} hint={entered ? t('detail.entered') : undefined} mono />
               ))}
               {picName && (
                 <DataTile className="col-span-2" label={t('fields.picName')} value={picName} />

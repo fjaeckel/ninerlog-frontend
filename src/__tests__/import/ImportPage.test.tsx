@@ -100,6 +100,71 @@ describe('ImportPage', () => {
     } as any);
   });
 
+  it('sends explicit decimal units and conflict review for paper-logbook columns', async () => {
+    const preview = vi.fn().mockResolvedValue({ uploadToken: 'sample', flights: [], totalRows: 1, validCount: 1, errorCount: 0, duplicateCount: 0 });
+    vi.spyOn(useImportHook, 'useUploadImport').mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue({
+      uploadToken: 'sample', format: 'CSV', columns: ['Date', 'Total time', 'PIC', 'Dual Received', 'Sim instrument'],
+      previewRows: [], totalRows: 1, suggestedMappings: [
+        { sourceColumn: 'Date', targetField: 'date' },
+        { sourceColumn: 'Total time', targetField: 'totalTime' },
+        { sourceColumn: 'PIC', targetField: 'picTime' },
+        { sourceColumn: 'Dual Received', targetField: 'dualTime' },
+        { sourceColumn: 'Sim instrument', targetField: 'simulatedInstrumentTime' },
+      ],
+    }), isPending: false } as never);
+    vi.spyOn(useImportHook, 'usePreviewImport').mockReturnValue({ mutateAsync: preview, isPending: false } as never);
+    renderWithProviders(<ImportPage />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['sample'], 'paper.csv', { type: 'text/csv' })] } });
+    await screen.findByText('Column Mapping');
+    fireEvent.change(screen.getByLabelText('Date format for Date'), { target: { value: '1/2/06' } });
+    const totalUnits = screen.getByLabelText('Duration units for Total time');
+    expect(totalUnits).toHaveValue('auto');
+    fireEvent.click(screen.getByRole('button', { name: /decimal hours/i }));
+    expect(totalUnits).toHaveValue('decimal_hours');
+    const conflictPolicy = screen.getByLabelText('Conflicting total policy for Total time');
+    expect(conflictPolicy).toHaveValue('calculated');
+    fireEvent.change(conflictPolicy, { target: { value: 'review' } });
+    fireEvent.click(screen.getByRole('button', { name: /validate.*preview/i }));
+    await waitFor(() => expect(preview).toHaveBeenCalledOnce());
+    const mappings = preview.mock.calls[0][0].mappings;
+    expect(mappings).toContainEqual({ sourceColumn: 'Date', targetField: 'date', dateFormat: '1/2/06' });
+    expect(mappings).toContainEqual({ sourceColumn: 'Total time', targetField: 'totalTime', durationUnit: 'decimal_hours', totalTimePolicy: 'review' });
+    for (const field of ['picTime', 'dualTime', 'simulatedInstrumentTime']) expect(mappings.find((m: { targetField: string }) => m.targetField === field).durationUnit).toBe('decimal_hours');
+  });
+
+  it('H6: offers units for simulator time and lists the calculated total policy first as the default', async () => {
+    vi.spyOn(useImportHook, 'useUploadImport').mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue({
+      uploadToken: 'sim', format: 'CSV', columns: ['Total time', 'Sim'], previewRows: [],
+      totalRows: 1, suggestedMappings: [{ sourceColumn: 'Total time', targetField: 'totalTime' }, { sourceColumn: 'Sim', targetField: 'simulatedFlightTime' }],
+    }), isPending: false } as never);
+    renderWithProviders(<ImportPage />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'sim.csv', { type: 'text/csv' })] } });
+    await screen.findByText('Column Mapping');
+    fireEvent.click(screen.getByRole('button', { name: 'Units, dates and totals' }));
+    expect(screen.getByLabelText('Duration units for Sim')).toHaveValue('auto');
+    fireEvent.click(screen.getByRole('button', { name: /decimal hours/i }));
+    expect(screen.getByLabelText('Duration units for Sim')).toHaveValue('decimal_hours');
+    const policy = screen.getByLabelText('Conflicting total policy for Total time') as HTMLSelectElement;
+    expect(policy).toHaveValue('calculated');
+    expect(policy.options[0]).toHaveTextContent('Use the calculated total (default)');
+    expect(screen.queryByText(/required by default/i)).not.toBeInTheDocument();
+  });
+
+  it('preserves a suggested minutes format for generic CSV', async () => {
+    vi.spyOn(useImportHook, 'useUploadImport').mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue({
+      uploadToken: 'minutes', format: 'CSV', columns: ['Total time'], previewRows: [{ 'Total time': '90' }],
+      totalRows: 1, suggestedMappings: [{ sourceColumn: 'Total time', targetField: 'totalTime', durationFormat: 'minutes' }],
+    }), isPending: false } as never);
+    renderWithProviders(<ImportPage />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['Total time\n90'], 'minutes.csv', { type: 'text/csv' })] } });
+    await screen.findByText('Column Mapping');
+    fireEvent.click(screen.getByRole('button', { name: 'Units, dates and totals' }));
+    expect(screen.getByLabelText('Duration units for Total time')).toHaveValue('minutes');
+  });
+
   it('renders upload step with title', () => {
     renderWithProviders(<ImportPage />);
     expect(screen.getByText('Import Flights')).toBeInTheDocument();

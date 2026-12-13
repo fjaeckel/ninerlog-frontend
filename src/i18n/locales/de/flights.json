@@ -20,7 +20,8 @@
     "crew": "Besatzung",
     "remarks": "Bemerkungen & Vermerke",
     "flags": "Flug-Merkmale",
-    "session": "Sitzung"
+    "session": "Sitzung",
+    "pilotTime": "Pilotenzeiten"
   },
   "fields": {
     "takeoffLandingTime": "Start- / Landezeit",
@@ -321,7 +322,9 @@
     "close": "Schließen",
     "created": "Erstellt {{date}}",
     "updated": "Aktualisiert {{date}}",
-    "device": "Gerät"
+    "device": "Gerät",
+    "entered": "Eingegeben",
+    "flightTimes": "Flugzeiten"
   },
   "form": {
     "lockedBySignature": "Dieser Flug ist durch eine Fluglehrer-Unterschrift gesperrt und kann nicht bearbeitet werden. Widerrufe die Unterschrift (auf der Flugdetailseite), um Änderungen vorzunehmen.",
@@ -442,5 +445,76 @@
   "saveAsReport": "Als Bericht speichern",
   "exportCsv": "Als CSV exportieren",
   "exportingCsv": "Wird exportiert…",
-  "exportCsvFailed": "Export fehlgeschlagen. Bitte erneut versuchen."
+  "exportCsvFailed": "Export fehlgeschlagen. Bitte erneut versuchen.",
+  "hobbs": {
+    "method": "Methode zur Flugzeiterfassung",
+    "block": "Blockzeit",
+    "hobbs": "Hobbs-Zeit",
+    "hobbsStart": "Hobbs Anfang",
+    "hobbsEnd": "Hobbs Ende",
+    "total": "Gesamtflugzeit",
+    "invalid": "Gib einen Zählerstand von 0 bis 9999999,9 mit höchstens einer Nachkommastelle ein.",
+    "order": "Der Endstand muss größer als der Anfangsstand sein.",
+    "optionalBlocks": "Die Gesamtzeit ergibt sich aus der Hobbs-Differenz. Blockzeiten sind optional und ändern sie nicht.",
+    "useTotalTime": "Gesamtflugzeit übernehmen",
+    "tooLong": "Die Hobbs-Differenz darf höchstens 24 Stunden betragen."
+  },
+  "durationEntry": {
+    "manual": "Eingegebene Flugzeit",
+    "hours": "Stunden (dezimal)",
+    "hoursEntered": "Eingegebene Stunden",
+    "invalid": "Dezimalstunden eingeben, z. B. 1,5 oder ,5.",
+    "required": "Eine positive Flugdauer von höchstens 24 Stunden eingeben.",
+    "autoCredit": "Automatisch aus der Besatzung; zum Überschreiben einen Wert eingeben.",
+    "creditHelp": "PIC und Doppelsteuer können unabhängig erfasst werden, jeweils bis zur Gesamtzeit. Zusammen passen sie in die Gesamtzeit, außer du warst während der Doppelsteuer PIC. Ein leeres Feld wird automatisch berechnet.",
+    "creditExceedsTotal": "Darf die Gesamtflugzeit ({{total}}) nicht überschreiten.",
+    "creditsExceedTotal": "PIC und Doppelsteuer zusammen überschreiten die Gesamtflugzeit ({{total}}).",
+    "blockTimesEqual": "Off-Block und On-Block sind gleich. Gib die On-Block-Zeit ein, bevor du PIC oder Doppelsteuer erfasst.",
+    "derivedDualExceedsTotal": "Mit Lehrer oder Prüfer an Bord wird Doppelsteuer als {{derived}} berechnet. Zusammen mit PIC überschreitet das die Gesamtflugzeit ({{total}}). Gib auch Doppelsteuer ein.",
+    "derivedPicExceedsTotal": "Ohne Lehrer an Bord wird PIC als {{derived}} berechnet. Zusammen mit Doppelsteuer überschreitet das die Gesamtflugzeit ({{total}}). Gib auch PIC ein.",
+    "functionTimeExceedsTotal": "PIC-, Doppelsteuer-, PICUS-, SPIC- und Cruise-Relief-Zeit überschreiten zusammen die Gesamtflugzeit ({{total}}).",
+    "picWhileDualHint": "Wenn du während der Doppelsteuer PIC warst, setze unter Besatzung „Ich war PIC“.",
+    "placeholder": "z. B. {{example}}",
+    "wholeMinutes": "Ganze Minuten eingeben, z. B. 90.",
+    "wholeNumber": "Eine ganze Zahl eingeben."
+  },
+  "timeSource": {
+    "overrideTotal": "Gesamtzeit überschreiben",
+    "useCalculated": "Berechnete Gesamtzeit verwenden",
+    "overrideHelp": "Die eingegebene Gesamtzeit gilt, bis Sie wieder die Berechnung wählen. Zählerstände bleiben erhalten.",
+    "overriddenTotal": "Gesamtflugzeit · manuell überschrieben",
+    "calculatedValue": "Aus der Quelle berechnet: {{value}}",
+    "retainedReadings": "Ursprüngliche Zählerstände bleiben als Referenz erhalten.",
+    "meterHelp": "Zählerstände sind Dezimalstunden. Prüfen Sie, ob die aufgezeichnete Gesamtzeit für Ihren Flug und Ihre Nachweise zutrifft.",
+    "savedValue": "Gespeicherter automatischer Wert: {{value}}",
+    "savedCalculations": "Gespeicherte Berechnungen (vor dieser Änderung)",
+    "clockTimes": "Uhrzeiten (UTC)",
+    "optionalClocks": "Optionale Uhrzeiten (UTC)",
+    "noClockHelp": "Ohne Uhrzeiten bitte Nachtzeit und Tag-/Nachtstarts und -landungen prüfen und bei Bedarf eingeben.",
+    "reviewClocks": "Nachtzeit und Ereignisse vor dem Entfernen der Uhrzeiten prüfen",
+    "choose": "Umgang mit gespeicherten Werten wählen",
+    "keepClockValues": "Gespeicherte Nachtzeit und Ereignisse behalten",
+    "resetClockValues": "Automatische Werte ohne diese Uhrzeiten neu berechnen",
+    "clockReviewHelp": "Beibehalten markiert die Werte als eingegeben. Neuberechnung setzt automatische Nachtzeit zurück und verwendet Tagesereignisse ohne Uhrzeiten. Vorhandene manuelle Werte bleiben erhalten.",
+    "blockHelp": "Die Gesamtflugzeit wird aus Off-Block- und On-Block-Uhrzeiten berechnet.",
+    "hobbsHelp": "Zählerstände vor und nach dem Flug eingeben. Ihre Differenz ergibt die Gesamtzeit; Uhrzeiten sind optional.",
+    "manualHelp": "Die Gesamtdauer aus dem Flugbuch übernehmen. Zählerstände und Uhrzeiten sind nicht erforderlich.",
+    "decimalHelp": "Erfasste Gesamtzeit sowie PIC- und Doppelsteuerzeit werden in Dezimalstunden eingegeben: {{example}} = 1 Stunde 30 Minuten. Andere Dauern bleiben in Minuten. Hobbs-Zählerstände sind immer Dezimalstunden.",
+    "minutesHelp": "Dauerfelder verwenden Minuten. Hobbs-Zählerstände verwenden immer Dezimalstunden.",
+    "referenceReadings": "Aufbewahrte Hobbs-Zählerstände (Referenz)",
+    "showOptions": "Hobbs, erfasste Gesamtzeit oder PIC-/Doppelsteuerzeit",
+    "sessionClearsSource": "Beim Speichern als Simulatorsitzung wird der Eintrag auf Blockzeit gestellt; Hobbs-Zählerstände, erfasste Gesamtzeit und erfasste PIC- und Doppelsteuerzeit werden entfernt."
+  },
+  "serverErrors": {
+    "tooLong": "Eine Hobbs- oder erfasste Flugzeit darf höchstens 24 Stunden betragen.",
+    "manualTime": "Eine positive erfasste Flugzeit in ganzen Minuten eingeben.",
+    "hobbsMethod": "Hobbs-Zählerstände brauchen die Hobbs-Methode und können bei einer Simulatorsitzung nicht bleiben.",
+    "manualMethod": "Eine Simulatorsitzung kann keine erfasste Flugzeit enthalten.",
+    "hobbsTotal": "Die Gesamtflugzeit muss der Hobbs-Differenz entsprechen.",
+    "sessionTimeSource": "Eine Simulatorsitzung kann keine Hobbs- oder erfasste Flugzeit behalten. Stelle den Flug zuerst auf Blockzeit um und entferne Zählerstände und erfasste Gesamtzeit.",
+    "clockTimePolicy": "Wähle, wie mit erfasster Nachtzeit und Start-/Landeaufteilung umgegangen wird, bevor du Uhrzeiten entfernst.",
+    "totalConflict": "Die Gesamtflugzeit widerspricht der erfassten Gesamtzeit. Ändere nur die erfasste Gesamtzeit.",
+    "method": "Wähle Blockzeit, Hobbs-Zeit oder erfasste Flugzeit.",
+    "invalidFlightTime": "Die Flugzeit konnte nicht gespeichert werden. Prüfe Zeitquelle und Dauern."
+  }
 }

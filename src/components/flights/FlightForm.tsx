@@ -1,6 +1,7 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Controller, useForm } from 'react-hook-form';
+import { DurationInput } from './DurationInput';
 import { AirportInput } from './AirportInput';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,9 +11,12 @@ import { useAircraft, useCreateAircraft } from '../../hooks/useAircraft';
 import { useLicenses } from '../../hooks/useLicenses';
 import { useCreateContact } from '../../hooks/useContacts';
 import { formatDuration, blockMinutes, type TimeDisplayFormat } from '../../lib/duration';
+import { parseHobbsReading, formatHobbsReading, hobbsMinutes, hasNonBlockTimeSource, sessionTimeSourcePayload } from '../../lib/hobbs';
 import { airportDisplay, normalizeLocation } from '../../lib/airport';
 import { cn } from '../../lib/cn';
 import { extractApiCode, extractApiError, extractApiFieldErrors } from '../../lib/errors';
+import { flightTimeErrorMessage } from '../../lib/flightTimeErrors';
+import { creditRole, durationEntryInvalid, enteredCreditErrors, MAX_SOURCE_MINUTES, type CreditIssue } from '../../lib/flightTimeEntry';
 import { useAuthStore } from '../../stores/authStore';
 import { isCanonicalTime, type ClockFormat } from '../../lib/timeOfDay';
 import { TimeOfDayInput } from '../ui/TimeOfDayInput';
@@ -30,11 +34,11 @@ import type { components } from '../../api/schema';
 type FlightUpdate = components['schemas']['FlightUpdate'];
 
 /** Override fields with an inline input in this form. */
-const OVERRIDE_FORM_FIELDS = ['nightTime', 'crossCountryTime', 'takeoffsDay', 'takeoffsNight', 'multiPilotTime'] as const;
+const OVERRIDE_FORM_FIELDS = ['picTime', 'dualTime', 'nightTime', 'crossCountryTime', 'takeoffsDay', 'takeoffsNight', 'multiPilotTime'] as const;
 
 /** Plain fields an edit sends only when the pilot changed them. */
 const UNCHANGED_OMITTED_FIELDS: ReadonlySet<string> = new Set([
-  'date', 'isSimulator', 'aircraftReg', 'aircraftType', 'departureIcao', 'arrivalIcao',
+  'manualTotalTime', 'flightTimeMethod', 'date', 'isSimulator', 'aircraftReg', 'aircraftType', 'departureIcao', 'arrivalIcao',
   'offBlockTime', 'onBlockTime', 'departureTime', 'arrivalTime', 'route', 'ifrTime',
   'remarks', 'instructorComments', 'simulatedFlightTime', 'groundTrainingTime',
   'actualInstrumentTime', 'simulatedInstrumentTime', 'holds', 'isIpc', 'isFlightReview',
@@ -54,9 +58,25 @@ const getCurrentUtcTime = (): string => {
 /** Sentinel message for a time field that does not parse; rendered via `form.invalidTime`. */
 const INVALID_TIME = 'invalidTime';
 
+/** Sentinel message for identical off- and on-block times on a flight with entered credits. */
+const BLOCK_TIMES_EQUAL = 'blockTimesEqual';
+
+/** Sentinel messages for number fields, rendered via `durationEntry` translations. */
+const WHOLE_MINUTES = 'wholeMinutes';
+const WHOLE_NUMBER = 'wholeNumber';
+const minutesField = () => z.number({ message: WHOLE_MINUTES }).int(WHOLE_MINUTES).min(0, WHOLE_MINUTES);
+const countField = () => z.number({ message: WHOLE_NUMBER }).int(WHOLE_NUMBER).min(0, WHOLE_NUMBER);
+
 const flightSchema = z.object({
   date: z.string().min(1, 'Date is required'),
   isSimulator: z.boolean(),
+  flightTimeMethod: z.enum(['block', 'hobbs', 'manual']),
+  totalTimeOverride: z.boolean(),
+  manualTotalTime: minutesField().max(2147483647, WHOLE_MINUTES).optional(),
+  picTime: minutesField().optional(),
+  dualTime: minutesField().optional(),
+  hobbsStart: z.string(),
+  hobbsEnd: z.string(),
   aircraftReg: z.string().max(20),
   aircraftType: z.string().min(1, 'Aircraft type is required'),
   departureIcao: z.string().max(100),
@@ -68,10 +88,10 @@ const flightSchema = z.object({
   route: z.string().optional().or(z.literal('')),
   ifrTime: z.number().min(0),
   landings: z.number().int().min(0),
-  takeoffsDay: z.number().int().min(0).optional(),
-  takeoffsNight: z.number().int().min(0).optional(),
-  nightTime: z.number().int().min(0).optional(),
-  crossCountryTime: z.number().int().min(0).optional(),
+  takeoffsDay: countField().optional(),
+  takeoffsNight: countField().optional(),
+  nightTime: minutesField().optional(),
+  crossCountryTime: minutesField().optional(),
   remarks: z.string().optional().or(z.literal('')),
   // New fields
   instructorName: z.string().optional().or(z.literal('')),
@@ -89,7 +109,7 @@ const flightSchema = z.object({
   launchMethod: z.string().optional().or(z.literal('')),
   // Phase 6c regulatory compliance fields
   picName: z.string().optional().or(z.literal('')),
-  multiPilotTime: z.number().int().min(0).optional(),
+  multiPilotTime: minutesField().optional(),
   picusTime: z.number().min(0),
   spicTime: z.number().min(0),
   examinerTime: z.number().min(0),
@@ -108,8 +128,21 @@ const flightSchema = z.object({
   if (!v.aircraftReg) missing('aircraftReg', 'Aircraft registration is required');
   if (!v.departureIcao) missing('departureIcao', 'Departure is required');
   if (!v.arrivalIcao) missing('arrivalIcao', 'Arrival is required');
-  if (!v.offBlockTime) missing('offBlockTime', 'Off-block time is required');
-  if (!v.onBlockTime) missing('onBlockTime', 'On-block time is required');
+  const start = parseHobbsReading(v.hobbsStart);
+  const end = parseHobbsReading(v.hobbsEnd);
+  if (v.hobbsStart && start === null) missing('hobbsStart', 'hobbsInvalid');
+  if (v.hobbsEnd && end === null) missing('hobbsEnd', 'hobbsInvalid');
+  if (start !== null && end !== null && end <= start) missing('hobbsEnd', 'hobbsOrder');
+  if (v.flightTimeMethod === 'manual' || v.totalTimeOverride) {
+    if (!v.manualTotalTime || v.manualTotalTime > MAX_SOURCE_MINUTES) missing('manualTotalTime', 'durationRequired');
+  } else if (v.flightTimeMethod === 'hobbs') {
+    if (start === null) missing('hobbsStart', 'hobbsInvalid');
+    if (end === null) missing('hobbsEnd', 'hobbsInvalid');
+    if (start !== null && end !== null && (end - start) * 6 > MAX_SOURCE_MINUTES) missing('hobbsEnd', 'hobbsTooLong');
+  } else {
+    if (!v.offBlockTime) missing('offBlockTime', 'Off-block time is required');
+    if (!v.onBlockTime) missing('onBlockTime', 'On-block time is required');
+  }
   for (const field of ['offBlockTime', 'onBlockTime', 'departureTime', 'arrivalTime'] as const) {
     const value = v[field];
     if (value && !isCanonicalTime(value)) missing(field, INVALID_TIME);
@@ -135,10 +168,11 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   const { data: recentFlightsData } = useFlights({ page: 1, pageSize: 1, sortBy: 'date', sortOrder: 'desc' });
   const { user } = useAuthStore();
   const fmt = (user?.timeDisplayFormat as TimeDisplayFormat) ?? 'hm';
+  const decimalSeparator = user?.decimalSeparator ?? 'comma';
   const clockFormat = (user?.clockFormat as ClockFormat) ?? '24h';
 
   const isEditing = !!flightId;
-  const timeError = (message?: string) => (message === INVALID_TIME ? t('form.invalidTime') : message);
+  const timeError = (message?: string) => (message === INVALID_TIME ? t('form.invalidTime') : message === BLOCK_TIMES_EQUAL ? t('durationEntry.blockTimesEqual') : message);
   const lastFlight = recentFlightsData?.data?.[0];
 
   // Aircraft autocomplete state
@@ -151,6 +185,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
 
   // Form error state
   const [apiError, setApiError] = useState<string | null>(null);
+  const [clockTimePolicy, setClockTimePolicy] = useState<'' | 'preserve' | 'recalculate'>('');
 
   // Override fields without an inline input that the API rejected
   const [bannerOverrideFields, setBannerOverrideFields] = useState<string[]>([]);
@@ -186,22 +221,30 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
     register,
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, dirtyFields },
     reset,
     watch,
     setValue,
     getValues,
     setError,
+    clearErrors,
   } = useForm<FlightFormData>({
     resolver: zodResolver(flightSchema),
     defaultValues: {
       date: new Date().toISOString().split('T')[0],
       isSimulator: false,
+      flightTimeMethod: user?.defaultFlightTimeMethod ?? 'block',
+      totalTimeOverride: false,
+      manualTotalTime: undefined,
+      picTime: undefined,
+      dualTime: undefined,
+      hobbsStart: '',
+      hobbsEnd: '',
       aircraftReg: '',
       aircraftType: '',
       departureIcao: '',
       arrivalIcao: '',
-      offBlockTime: isEditing ? '' : getCurrentUtcTime(),
+      offBlockTime: isEditing || (user?.defaultFlightTimeMethod ?? 'block') !== 'block' ? '' : getCurrentUtcTime(),
       onBlockTime: '',
       departureTime: '',
       arrivalTime: '',
@@ -239,8 +282,16 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
 
   useEffect(() => {
     if (existingFlight && isEditing) {
+      const loadSeparator = useAuthStore.getState().user?.decimalSeparator ?? 'comma';
       const loaded: FlightFormData = {
         date: existingFlight.date,
+        flightTimeMethod: existingFlight.flightTimeMethod ?? 'block',
+        totalTimeOverride: existingFlight.manualTotalTime !== undefined && existingFlight.manualTotalTime !== null,
+        manualTotalTime: existingFlight.manualTotalTime,
+        picTime: existingFlight.picTimeOverride ? existingFlight.picTime : undefined,
+        dualTime: existingFlight.dualTimeOverride ? existingFlight.dualTime : undefined,
+        hobbsStart: formatHobbsReading(existingFlight.hobbsStartTenths, loadSeparator),
+        hobbsEnd: formatHobbsReading(existingFlight.hobbsEndTenths, loadSeparator),
         isSimulator: existingFlight.isSimulator ?? false,
         aircraftReg: existingFlight.aircraftReg,
         aircraftType: existingFlight.aircraftType,
@@ -282,6 +333,10 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       };
       loadedValues.current = loaded;
       reset(loaded);
+      if (existingFlight.ifrTime || existingFlight.actualInstrumentTime || existingFlight.simulatedInstrumentTime ||
+          existingFlight.holds || existingFlight.approachesCount || existingFlight.approaches?.length || existingFlight.isIpc) {
+        setExpandedSections((previous) => ({ ...previous, instrument: true }));
+      }
       // Load existing crew members
       if (existingFlight.crewMembers) {
         setCrewMembers(toCrewInputs(existingFlight.crewMembers));
@@ -361,16 +416,35 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
 
   // Pre-fill on-block with off-block when off-block is entered (and on-block is empty)
   // Cuts down on time-wheel scrolling on mobile.
+  const flightTimeMethod = watch('flightTimeMethod');
   const watchedOffBlock = watch('offBlockTime');
   const watchedOnBlock = watch('onBlockTime');
+  const watchedDeparture = watch('departureTime');
+  const watchedArrival = watch('arrivalTime');
+  const totalTimeOverride = watch('totalTimeOverride');
+  const removingClockEvidence = !!existingFlight && (flightTimeMethod !== 'block' || totalTimeOverride) && (
+    (!!existingFlight.offBlockTime && !watchedOffBlock) || (!!existingFlight.onBlockTime && !watchedOnBlock) ||
+    (!!existingFlight.departureTime && !watchedDeparture) || (!!existingFlight.arrivalTime && !watchedArrival));
   useEffect(() => {
-    if (!isEditing && watchedOffBlock && isCanonicalTime(watchedOffBlock) && !watchedOnBlock) {
+    if (!isEditing && flightTimeMethod === 'block' && watchedOffBlock && isCanonicalTime(watchedOffBlock) && !watchedOnBlock) {
       setValue('onBlockTime', watchedOffBlock, { shouldValidate: true });
     }
-  }, [watchedOffBlock, watchedOnBlock, setValue, isEditing]);
+  }, [watchedOffBlock, watchedOnBlock, setValue, isEditing, flightTimeMethod]);
 
   // Block minutes from the entered times; fills a duration field in one tap.
-  const currentBlockMinutes = blockMinutes(watchedOffBlock || '', watchedOnBlock || '');
+  const watchedHobbsStart = watch('hobbsStart');
+  const watchedHobbsEnd = watch('hobbsEnd');
+  const blockTimesUnchanged = existingFlight &&
+    watchedOffBlock === (existingFlight.offBlockTime?.slice(0, 5) ?? '') &&
+    watchedOnBlock === (existingFlight.onBlockTime?.slice(0, 5) ?? '') &&
+    (existingFlight.flightTimeMethod ?? 'block') === 'block';
+  const enteredTotal = watch('manualTotalTime');
+  const calculatedMinutes = flightTimeMethod === 'hobbs' ? hobbsMinutes(watchedHobbsStart, watchedHobbsEnd) : blockMinutes(watchedOffBlock || '', watchedOnBlock || '');
+  const currentBlockMinutes = flightTimeMethod === 'manual' || totalTimeOverride
+    ? (enteredTotal !== undefined && Number.isFinite(enteredTotal) ? enteredTotal : null)
+    : flightTimeMethod === 'hobbs'
+    ? hobbsMinutes(watchedHobbsStart, watchedHobbsEnd)
+    : blockTimesUnchanged ? existingFlight.totalTime : blockMinutes(watchedOffBlock || '', watchedOnBlock || '');
   const canUseBlockTime = currentBlockMinutes !== null && currentBlockMinutes > 0;
   const fillWithBlockTime = (field: 'ifrTime' | 'picusTime') => {
     if (!canUseBlockTime) return;
@@ -381,28 +455,38 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       type="button"
       onClick={() => fillWithBlockTime(field)}
       disabled={!canUseBlockTime}
-      title={canUseBlockTime ? formatDuration(currentBlockMinutes, fmt) : t('form.useBlockTimeDisabled')}
+      title={canUseBlockTime ? formatDuration(currentBlockMinutes, fmt) : t(flightTimeMethod === 'hobbs' ? 'hobbs.invalid' : 'form.useBlockTimeDisabled')}
       className="link text-xs py-3.5 -my-3.5 whitespace-nowrap ml-auto disabled:opacity-50 disabled:pointer-events-none"
     >
-      {t('form.useBlockTime')}
+      {t(flightTimeMethod !== 'block' ? 'hobbs.useTotalTime' : 'form.useBlockTime')}
     </button>
   );
 
-  type OverrideTimeField = 'nightTime' | 'crossCountryTime' | 'multiPilotTime';
+  type OverrideTimeField = 'picTime' | 'dualTime' | 'nightTime' | 'crossCountryTime' | 'multiPilotTime';
   type OverrideField = OverrideTimeField | 'takeoffsDay' | 'takeoffsNight';
 
   // A number overrides the derived value; an emptied field on a flight the
   // pilot had overridden sends null so the server derives it again.
   const overridePayload = (field: OverrideField, value: number | undefined) => {
-    if (value !== undefined) return { [field]: value };
-    if (isEditing && existingFlight?.[`${field}Override`]) return { [field]: null };
+    const key = field === 'picTime' ? 'overridePicTime' : field === 'dualTime' ? 'overrideDualTime' : field;
+    if (value !== undefined) return { [key]: value };
+    if (isEditing && existingFlight?.[`${field}Override`]) return { [key]: null };
     return {};
   };
 
+  const isCreditField = (field: OverrideTimeField) => field === 'picTime' || field === 'dualTime';
+
   const overrideTimeHelper = (field: OverrideTimeField, autoHint: string) => {
-    if (watch(field) !== undefined) return t('form.minutesEntered');
+    if (!isCreditField(field)) {
+      if (watch(field) !== undefined) return t('form.minutesEntered');
+      if (isEditing && existingFlight && !existingFlight[`${field}Override`]) {
+        return t('form.minutesAutoValue', { value: formatDuration(existingFlight[field] ?? 0, fmt) });
+      }
+      return autoHint;
+    }
+    if (watch(field) !== undefined) return t(fmt === 'decimal' ? 'durationEntry.hoursEntered' : 'form.minutesEntered');
     if (isEditing && existingFlight && !existingFlight[`${field}Override`]) {
-      return t('form.minutesAutoValue', { value: formatDuration(existingFlight[field] ?? 0, fmt) });
+      return t('timeSource.savedValue', { value: formatDuration(existingFlight[field] ?? 0, fmt, decimalSeparator) });
     }
     return autoHint;
   };
@@ -410,22 +494,31 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   const overrideTimeInput = (field: OverrideTimeField, label: string, autoHint: string) => (
     <div>
       <label htmlFor={field} className="form-label">{label}</label>
-      <input
-        {...register(field, { setValueAs: (v: string) => (v === '' ? undefined : Number(v)) })}
-        type="number"
-        id={field}
-        min="0"
-        step="1"
-        className={cn('input', errors[field] && 'input-error')}
-        placeholder={t('form.autoPlaceholder')}
-      />
+      {isCreditField(field) ? (
+        <Controller name={field} control={control} render={({ field: input }) => (
+          <DurationInput id={field} value={input.value} onChange={input.onChange}
+            onEmpty={() => input.onChange(undefined)} onBlur={input.onBlur} inputRef={input.ref}
+            entryFormat={fmt} decimalSeparator={decimalSeparator} invalid={!!errors[field]}
+            placeholder={t('form.autoPlaceholder')} className={cn('input', errors[field] && 'input-error')} />
+        )} />
+      ) : (
+        <input
+          {...register(field, { setValueAs: (v: string) => (v === '' ? undefined : Number(v)) })}
+          type="number"
+          id={field}
+          min="0"
+          step="1"
+          className={cn('input', errors[field] && 'input-error')}
+          placeholder={t('form.autoPlaceholder')}
+        />
+      )}
       {overrideError(field)}
       <p className="form-helper flex flex-wrap items-baseline justify-between gap-x-2">
         <span>{overrideTimeHelper(field, autoHint)}</span>
         {watch(field) !== undefined && (
           <button
             type="button"
-            onClick={() => setValue(field, undefined, { shouldDirty: true })}
+            onClick={() => setValue(field, undefined, { shouldDirty: true, shouldValidate: true })}
             className="link text-xs py-3.5 -my-3.5 whitespace-nowrap ml-auto"
           >
             {t('form.resetToAuto')}
@@ -490,6 +583,16 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
 
   // An FSTD session logs its duration and device instead of a route, block
   // times and landings, and feeds no flight total.
+  const clearInvalidEntries = () => {
+    const optional = new Set(['manualTotalTime', 'picTime', 'dualTime', 'nightTime', 'crossCountryTime', 'multiPilotTime', 'takeoffsDay', 'takeoffsNight']);
+    for (const [key, value] of Object.entries(getValues())) {
+      if (typeof value === 'number' && !Number.isFinite(value)) {
+        const field = key as keyof FlightFormData;
+        setValue(field, optional.has(key) ? undefined : 0);
+        clearErrors(field);
+      }
+    }
+  };
   const isSim = watch('isSimulator');
   const watchedTakeoffsDay = watch('takeoffsDay');
   const watchedTakeoffsNight = watch('takeoffsNight');
@@ -506,15 +609,47 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
     (currentAircraftClass && currentAircraftClass.toLowerCase().includes('glider')));
 
   const loadedPicWhileDual = isEditing ? Boolean(existingFlight?.isPic && existingFlight?.isDual) : undefined;
+  const watchedDualCredit = watch('dualTime');
   const picWhileDualShown = showPicWhileDual({
     receivingInstruction: !isSim && receivesInstruction(crewMembers),
     licences,
     declared: Boolean(loadedPicWhileDual),
+    dualCredit: !isSim && watchedDualCredit !== undefined && Number.isFinite(watchedDualCredit) && watchedDualCredit > 0,
   });
 
   const hadApproaches = isEditing && (existingFlight?.approaches?.length ?? 0) > 0;
 
+  const creditMessage = ({ error, derived }: CreditIssue, total: number) => {
+    const values = { total: formatDuration(total, fmt, decimalSeparator), derived: formatDuration(derived ?? 0, fmt, decimalSeparator) };
+    const message = t(`durationEntry.${error}`, values);
+    const hint = picWhileDualShown && (error === 'creditsExceedTotal' || error === 'derivedDualExceedsTotal' || error === 'derivedPicExceedsTotal');
+    return hint ? `${message} ${t('durationEntry.picWhileDualHint')}` : message;
+  };
+
   const onSubmit = async (data: FlightFormData) => {
+    const creditsEntered = !data.isSimulator && (data.picTime !== undefined || data.dualTime !== undefined);
+    const clocksIdentical = data.flightTimeMethod === 'block' && !data.totalTimeOverride && !blockTimesUnchanged &&
+      !!data.offBlockTime && data.offBlockTime === data.onBlockTime;
+    if (creditsEntered && clocksIdentical) {
+      setError('onBlockTime', { type: 'validate', message: BLOCK_TIMES_EQUAL });
+      return;
+    }
+    const declaredFunction = [data.picusTime, data.spicTime, data.reliefTime]
+      .reduce((sum, minutes) => sum + (Number.isFinite(minutes) && minutes > 0 ? minutes : 0), 0);
+    const creditIssues = creditsEntered && currentBlockMinutes !== null ? enteredCreditErrors({
+      pic: data.picTime,
+      dual: data.dualTime,
+      total: currentBlockMinutes,
+      declared: picWhileDualShown ? data.picWhileDual : Boolean(loadedPicWhileDual),
+      receivingInstruction: receivesInstruction(crewMembers),
+      role: creditRole(crewMembers, user?.name ?? '', declaredFunction),
+      declaredFunction,
+    }) : {};
+    const creditFields = Object.entries(creditIssues) as ['picTime' | 'dualTime', CreditIssue][];
+    if (creditFields.length > 0) {
+      for (const [field, issue] of creditFields) setError(field, { type: 'validate', message: creditMessage(issue, currentBlockMinutes ?? 0) });
+      return;
+    }
     try {
       // Columns both kinds of entry carry.
       const sharedPayload = {
@@ -550,11 +685,17 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         ? { ...sharedPayload, ifrTime: 0 }
         : {
             ...sharedPayload,
+            flightTimeMethod: data.flightTimeMethod,
+            ...((data.flightTimeMethod === 'manual' || data.totalTimeOverride) ? { manualTotalTime: data.manualTotalTime } : isEditing && existingFlight?.manualTotalTime != null ? { manualTotalTime: null } : {}),
+            ...overridePayload('picTime', data.picTime),
+            ...overridePayload('dualTime', data.dualTime),
+            hobbsStartTenths: parseHobbsReading(data.hobbsStart) ?? (isEditing && existingFlight?.hobbsStartTenths != null ? null : undefined),
+            hobbsEndTenths: parseHobbsReading(data.hobbsEnd) ?? (isEditing && existingFlight?.hobbsEndTenths != null ? null : undefined),
             aircraftReg: data.aircraftReg.toUpperCase(),
             departureIcao: normalizeLocation(data.departureIcao),
             arrivalIcao: normalizeLocation(data.arrivalIcao),
-            offBlockTime: data.offBlockTime + ':00',
-            onBlockTime: data.onBlockTime + ':00',
+            offBlockTime: data.offBlockTime ? data.offBlockTime + ':00' : undefined,
+            onBlockTime: data.onBlockTime ? data.onBlockTime + ':00' : undefined,
             departureTime: data.departureTime ? data.departureTime + ':00' : undefined,
             arrivalTime: data.arrivalTime ? data.arrivalTime + ':00' : undefined,
             route: data.route || null,
@@ -574,12 +715,36 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
           };
 
       setApiError(null);
+      if (removingClockEvidence && !clockTimePolicy) { setApiError(t('timeSource.reviewClocks')); return; }
       setBannerOverrideFields([]);
       if (isEditing && flightId) {
-        const outcome = await correctable.save(flightId, omitUnchanged(basePayload, data) as FlightUpdate);
+        const timingPayload = omitUnchanged(basePayload, data) as FlightUpdate;
+        if (removingClockEvidence && clockTimePolicy) timingPayload.clockTimePolicy = clockTimePolicy;
+        if (data.isSimulator) Object.assign(timingPayload, sessionTimeSourcePayload(existingFlight));
+        if (!data.isSimulator && (data.flightTimeMethod !== 'block' || data.totalTimeOverride)) {
+          if (!data.offBlockTime && loadedValues.current?.offBlockTime) timingPayload.offBlockTime = null;
+          if (!data.onBlockTime && loadedValues.current?.onBlockTime) timingPayload.onBlockTime = null;
+          if (!data.departureTime && loadedValues.current?.departureTime) timingPayload.departureTime = null;
+          if (!data.arrivalTime && loadedValues.current?.arrivalTime) timingPayload.arrivalTime = null;
+        }
+        if (!data.isSimulator) {
+          if (parseHobbsReading(data.hobbsStart) === existingFlight?.hobbsStartTenths) delete timingPayload.hobbsStartTenths;
+          if (parseHobbsReading(data.hobbsEnd) === existingFlight?.hobbsEndTenths) delete timingPayload.hobbsEndTenths;
+        }
+        const outcome = await correctable.save(flightId, timingPayload);
         if (outcome.status === 'cancelled') return;
       } else {
-        await createFlight.mutateAsync(basePayload);
+        const { manualTotalTime, hobbsStartTenths, hobbsEndTenths, ...createPayload } = {
+          ...basePayload,
+          manualTotalTime: 'manualTotalTime' in basePayload ? basePayload.manualTotalTime : undefined,
+          hobbsStartTenths: 'hobbsStartTenths' in basePayload ? basePayload.hobbsStartTenths : undefined,
+          hobbsEndTenths: 'hobbsEndTenths' in basePayload ? basePayload.hobbsEndTenths : undefined,
+        };
+        await createFlight.mutateAsync({ ...createPayload,
+          ...(manualTotalTime != null ? { manualTotalTime } : {}),
+          ...(hobbsStartTenths != null ? { hobbsStartTenths } : {}),
+          ...(hobbsEndTenths != null ? { hobbsEndTenths } : {}),
+        });
       }
       onClose();
     } catch (error) {
@@ -595,13 +760,58 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       }
       setBannerOverrideFields(OVERRIDE_BANNER_FIELDS.filter((field) => field in fieldErrors));
     }
-    setApiError(logbookErrorMessage(error, t) ?? extractApiError(error, t('form.failedToSave')));
+    setApiError(logbookErrorMessage(error, t) ?? flightTimeErrorMessage(error, t) ?? extractApiError(error, t('form.failedToSave')));
   };
 
   const overrideFieldLabel = (field: string) => t(revisionFieldLabelKey(field));
 
-  const overrideError = (field: (typeof OVERRIDE_FORM_FIELDS)[number]) =>
-    errors[field]?.message ? <p className="form-error">{errors[field]?.message}</p> : null;
+  const numberMessage = (message: string) =>
+    message === WHOLE_MINUTES ? t('durationEntry.wholeMinutes') : message === WHOLE_NUMBER ? t('durationEntry.wholeNumber') : message;
+
+  const overrideError = (field: (typeof OVERRIDE_FORM_FIELDS)[number]) => {
+    const message = errors[field]?.message;
+    if (!message) return null;
+    if ((field === 'picTime' || field === 'dualTime') && durationEntryInvalid(getValues(field))) return null;
+    return <p className="form-error">{numberMessage(message)}</p>;
+  };
+
+  const [timeSourceOpened, setTimeSourceOpened] = useState(false);
+  const timeSourceShown = timeSourceOpened || flightTimeMethod !== 'block' || totalTimeOverride ||
+    !!watchedHobbsStart || !!watchedHobbsEnd || watch('picTime') !== undefined || watch('dualTime') !== undefined;
+  useEffect(() => {
+    if (timeSourceShown) setTimeSourceOpened(true);
+  }, [timeSourceShown]);
+
+  // Clock inputs, folded when the time source is not block.
+  const clocksFilled = !!(watchedOffBlock || watchedOnBlock || watchedDeparture || watchedArrival || errors.offBlockTime || errors.onBlockTime || errors.departureTime || errors.arrivalTime);
+  const [clocksOpened, setClocksOpened] = useState(false);
+  useEffect(() => {
+    if (clocksFilled) setClocksOpened(true);
+  }, [clocksFilled]);
+  const clockSection = (grid: ReactNode) => flightTimeMethod === 'block' ? grid : (
+    <details key="optional-clocks" open={clocksOpened || clocksFilled} onToggle={(event) => setClocksOpened(event.currentTarget.open)}>
+      <summary className="form-label cursor-pointer min-h-11 py-2">{t('timeSource.optionalClocks')}</summary>
+      {grid}
+    </details>
+  );
+
+  const hobbsInputs = (
+    <>
+      <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0 [&_.form-label]:min-h-10 sm:[&_.form-label]:min-h-0">
+        {(['hobbsStart', 'hobbsEnd'] as const).map((field) => (
+          <div key={field}>
+            <label htmlFor={field} className="form-label">{t(`hobbs.${field}`)} {flightTimeMethod === 'hobbs' && !totalTimeOverride && <span className="text-red-500">*</span>}</label>
+            <input id={field} {...register(field)} type="text" inputMode="decimal" maxLength={9}
+              aria-invalid={!!errors[field]} aria-describedby={errors[field] ? `${field}Error` : undefined}
+              className={cn('input font-mono tabular-nums', errors[field] && 'input-error')} />
+            {errors[field] && <p id={`${field}Error`} role="alert" className="form-error">{t(errors[field]?.message === 'hobbsOrder' ? 'hobbs.order' : errors[field]?.message === 'hobbsTooLong' ? 'hobbs.tooLong' : 'hobbs.invalid')}</p>}
+          </div>
+        ))}
+      </div>
+      {(flightTimeMethod !== 'hobbs' || totalTimeOverride) && <p className="form-helper">{t('timeSource.retainedReadings')}</p>}
+      <p className="form-helper">{t('timeSource.meterHelp')}</p>
+    </>
+  );
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 max-w-full overflow-x-hidden">
@@ -632,7 +842,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             role="radio"
             aria-checked={isSim === simulator}
             disabled={isLocked}
-            onClick={() => setValue('isSimulator', simulator, { shouldValidate: true })}
+            onClick={() => { clearInvalidEntries(); setValue('isSimulator', simulator, { shouldValidate: true }); }}
             className={cn(
               'flex-1 min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50',
               isSim === simulator
@@ -646,6 +856,9 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       </div>
       {isSim && (
         <p className="-mt-4 text-xs text-slate-500 dark:text-slate-400">{t('form.simulatorHelper')}</p>
+      )}
+      {isSim && isEditing && hasNonBlockTimeSource(existingFlight) && (
+        <p role="status" className="-mt-4 text-xs text-amber-700 dark:text-amber-300">{t('timeSource.sessionClearsSource')}</p>
       )}
 
       {/* Auto-fill from last flight — prominent banner */}
@@ -864,7 +1077,79 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         </fieldset>
       )}
 
-      {/* Route & Times */}
+      {!isSim && !timeSourceShown && (
+        <div className="flex justify-end">
+          <button type="button" className="link text-sm min-h-11" aria-expanded={false} onClick={() => setTimeSourceOpened(true)}>
+            {t('timeSource.showOptions')}
+          </button>
+        </div>
+      )}
+      {!isSim && timeSourceShown && (
+        <fieldset>
+          <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('hobbs.method')}</legend>
+          <label htmlFor="flightTimeMethod" className="sr-only">{t('hobbs.method')}</label>
+          <Controller name="flightTimeMethod" control={control} render={({ field }) => (
+            <select id="flightTimeMethod" {...field} onChange={(event) => {
+              if (event.target.value !== 'manual' && !Number.isFinite(getValues('manualTotalTime'))) {
+                setValue('manualTotalTime', undefined); clearErrors('manualTotalTime');
+              }
+              // Clears untouched generated clock defaults of a new flight.
+              if (!isEditing && field.value === 'block' && event.target.value !== 'block' && !dirtyFields.offBlockTime && !dirtyFields.onBlockTime) {
+                setValue('offBlockTime', ''); setValue('onBlockTime', '');
+              }
+              if (event.target.value === 'manual' && !getValues('manualTotalTime') && currentBlockMinutes) setValue('manualTotalTime', currentBlockMinutes);
+              if (field.value === 'manual' && event.target.value !== 'manual') {
+                setValue('totalTimeOverride', false); setValue('manualTotalTime', undefined); clearErrors('manualTotalTime');
+              }
+              field.onChange(event);
+            }} aria-describedby="flightTimeMethodHelp durationFormatHelp" className="input w-full">
+              <option value="block">{t('hobbs.block')}</option>
+              <option value="hobbs">{t('hobbs.hobbs')}</option>
+              <option value="manual">{t('durationEntry.manual')}</option>
+            </select>
+          )} />
+          <p id="flightTimeMethodHelp" className="form-helper mt-2">{t(`timeSource.${flightTimeMethod}Help`)}</p>
+          <p id="durationFormatHelp" className="form-helper">{t(fmt === 'decimal' ? 'timeSource.decimalHelp' : 'timeSource.minutesHelp', { example: decimalSeparator === 'comma' ? '1,5' : '1.5' })}</p>
+          {(flightTimeMethod === 'hobbs' || watchedHobbsStart || watchedHobbsEnd) && (
+            flightTimeMethod === 'hobbs' ? <div className="mt-4 space-y-3">{hobbsInputs}</div> : (
+              <details className="mt-4" open={errors.hobbsStart || errors.hobbsEnd ? true : undefined}>
+                <summary className="cursor-pointer text-sm font-medium min-h-11">{t('timeSource.referenceReadings')}</summary>
+                <div className="space-y-3">{hobbsInputs}</div>
+              </details>
+            )
+          )}
+          {flightTimeMethod !== 'manual' && (currentBlockMinutes !== null || isEditing) && (
+            <p role="status" className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-200">
+              {t(totalTimeOverride ? 'timeSource.overriddenTotal' : 'hobbs.total')}: <span className="font-mono tabular-nums">{currentBlockMinutes === null ? '—' : formatDuration(currentBlockMinutes, fmt, decimalSeparator)}</span>
+            </p>
+          )}
+          {totalTimeOverride && flightTimeMethod !== 'manual' && calculatedMinutes !== null && <p className="form-helper">{t('timeSource.calculatedValue', { value: formatDuration(calculatedMinutes, fmt, decimalSeparator) })}</p>}
+          {flightTimeMethod !== 'manual' && (
+            <div className="mt-3">
+              <button type="button" className="link text-sm min-h-11" onClick={() => {
+                setValue('totalTimeOverride', !totalTimeOverride);
+                setValue('manualTotalTime', totalTimeOverride ? undefined : currentBlockMinutes ?? undefined);
+                clearErrors('manualTotalTime');
+              }}>{t(totalTimeOverride ? 'timeSource.useCalculated' : 'timeSource.overrideTotal')}</button>
+              {totalTimeOverride && <p className="form-helper">{t('timeSource.overrideHelp')}</p>}
+            </div>
+          )}
+          {(flightTimeMethod === 'manual' || totalTimeOverride) && (
+            <div className="mt-4">
+              <label htmlFor="manualTotalTime" className="form-label">{t('hobbs.total')} <span className="text-red-500">*</span></label>
+              <Controller name="manualTotalTime" control={control} render={({ field }) => (
+                <DurationInput id="manualTotalTime" value={field.value} onChange={field.onChange}
+                  onEmpty={() => field.onChange(undefined)} onBlur={field.onBlur} inputRef={field.ref}
+                  entryFormat={fmt} decimalSeparator={decimalSeparator} invalid={!!errors.manualTotalTime} />
+              )} />
+              <p className="form-helper">{t(fmt === 'decimal' ? 'durationEntry.hours' : 'common:minutes')}</p>
+              {errors.manualTotalTime && !durationEntryInvalid(getValues('manualTotalTime')) && <p className="form-error">{t('durationEntry.required')}</p>}
+            </div>
+          )}
+
+        </fieldset>
+      )}
+
       {!isSim && (
       <fieldset>
         <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('form.routeAndTimesUtc')}</legend>
@@ -918,11 +1203,11 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         </div>
         <p className="form-helper -mt-2 mb-4">{t('form.locationHelper')}</p>
 
-        {/* Off-Block → On-Block → Takeoff → Landing */}
+        {clockSection(
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4 [&>*]:min-w-0">
           <div>
             <label htmlFor="offBlockTime" className="form-label">
-              {t('detail.offBlock')} <span className="text-red-500">*</span>
+              {t('detail.offBlock')} {flightTimeMethod === 'block' && !totalTimeOverride && <span className="text-red-500">*</span>}
             </label>
             <Controller
               control={control}
@@ -948,7 +1233,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
           </div>
           <div>
             <label htmlFor="onBlockTime" className="form-label">
-              {t('detail.onBlock')} <span className="text-red-500">*</span>
+              {t('detail.onBlock')} {flightTimeMethod === 'block' && !totalTimeOverride && <span className="text-red-500">*</span>}
             </label>
             <Controller
               control={control}
@@ -1024,8 +1309,18 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
               <p className="form-error">{timeError(errors.arrivalTime.message)}</p>
             )}
           </div>
-        </div>
-
+        </div>,
+        )}
+        {flightTimeMethod !== 'block' && !watchedOffBlock && !watchedOnBlock && <p className="form-helper mb-3">{t('timeSource.noClockHelp')}</p>}
+        {removingClockEvidence && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20">
+          <label htmlFor="clockTimePolicy" className="form-label">{t('timeSource.reviewClocks')}</label>
+          <select id="clockTimePolicy" value={clockTimePolicy} onChange={(e) => setClockTimePolicy(e.target.value as typeof clockTimePolicy)} className="input w-full">
+            <option value="">{t('timeSource.choose')}</option>
+            <option value="preserve">{t('timeSource.keepClockValues')}</option>
+            <option value="recalculate">{t('timeSource.resetClockValues')}</option>
+          </select>
+          <p className="form-helper">{t('timeSource.clockReviewHelp')}</p>
+        </div>}
         {/* Route waypoints */}
         <div>
           <label htmlFor="route" className="form-label">
@@ -1165,8 +1460,19 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         </div>
       </fieldset>
 
+      {!isSim && timeSourceShown && (
+        <fieldset>
+          <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('sections.pilotTime')}</legend>
+          <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
+            {overrideTimeInput('picTime', t('fields.picTime'), t('durationEntry.autoCredit'))}
+            {overrideTimeInput('dualTime', t('fields.dualTime'), t('durationEntry.autoCredit'))}
+          </div>
+          <p className="form-helper mt-2">{t('durationEntry.creditHelp')}</p>
+        </fieldset>
+      )}
+
       {/* Total block time (edit mode only) */}
-      {isEditing && existingFlight && !isSim && (
+      {isEditing && existingFlight && !isSim && !timeSourceShown && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div>
             <label className="form-label">
@@ -1179,8 +1485,6 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
           </div>
         </div>
       )}
-
-      {/* Takeoffs & Landings — old location removed, now after route */}
 
       {/* Auto-Calculated Values (edit mode) */}
       {isEditing && existingFlight && !isSim && (
@@ -1196,7 +1500,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             <div>
               <label className="form-label">{t('fields.soloTime')}</label>
               <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
-                {formatDuration(existingFlight.soloTime, fmt)}h
+                {formatDuration(existingFlight.soloTime, fmt)}
               </div>
             </div>
             <div>
@@ -1215,14 +1519,14 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             <div>
               <label className="form-label">{t('fields.sicTime')}</label>
               <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
-                {formatDuration(existingFlight.sicTime || 0, fmt)}h
+                {formatDuration(existingFlight.sicTime || 0, fmt)}
               </div>
               <p className="form-helper">{t('form.autoFromCrew')}</p>
             </div>
             <div>
               <label className="form-label">{t('detail.dualGiven')}</label>
               <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
-                {formatDuration(existingFlight.dualGivenTime || 0, fmt)}h
+                {formatDuration(existingFlight.dualGivenTime || 0, fmt)}
               </div>
               <p className="form-helper">{t('form.autoFromInstructorRole')}</p>
             </div>
@@ -1235,13 +1539,15 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         <button
           type="button"
           onClick={() => toggleSection('instrument')}
+          aria-expanded={expandedSections.instrument}
+          aria-controls={expandedSections.instrument ? 'instrument-fields' : undefined}
           className="flex items-center gap-2 min-h-11 text-sm font-semibold text-slate-800 dark:text-slate-100 mb-1 w-full text-left"
         >
           {expandedSections.instrument ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           {t('sections.instrument')}
         </button>
         {expandedSections.instrument && (
-          <>
+          <div id="instrument-fields">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {!isSim && (
             <div>
@@ -1363,7 +1669,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             />
             {t('form.ipcLabel')}
           </label>
-          </>
+          </div>
         )}
       </fieldset>
 
