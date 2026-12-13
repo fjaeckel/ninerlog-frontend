@@ -137,26 +137,39 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-## Hobbs-based logging
+## Flight time sources: Block, Hobbs and Entered
 
 With a backend that supports [feature #483](https://github.com/fjaeckel/ninerlog-frontend/issues/483),
-choose **Default Flight Time Tracking Method** in Profile & Settings beside Time Display.
-New flights use Block Time or Hobbs Time, and the flight form can override the method for one flight.
-Hobbs Start and End accept meter hours with at most one decimal place, using a dot or comma.
-For example, 1523.4 to 1524.7 records 1.3 hours (78 minutes). Optional block timestamps do
-not replace that total. Changing the default leaves existing flights unchanged.
+choose **Default Flight Time Tracking Method** in Profile & Settings beside Time Display:
+Block Time, Hobbs Time or Entered flight time. New flights use the default, and the flight
+form can change the method for one flight. Changing the default leaves existing flights unchanged.
 
-Standard CSV and JSON backups retain the method and original readings. EASA/FAA CSV and
-PDF layouts continue to use the recorded total. Live Quick Log remains based on its block events.
-The frontend and companion API change must be deployed together; regenerate the client from
-the companion API specification during development.
+- **Block Time** calculates the total from off-block and on-block clock times, as before.
+- **Hobbs Time** takes Hobbs Start and End in meter hours with at most one decimal place, using
+  a dot or comma. For example, 1523.4 to 1524.7 records 1.3 hours (78 minutes). Optional clock
+  times do not replace that total.
+- **Entered flight time** records a total without clock or meter readings, for paper-logbook entry.
+  A Block or Hobbs flight can also override its calculated total with an entered one.
 
-Choose **Entered flight time** for paper-logbook entry without clock or meter readings.
-With decimal time display, all flight-duration inputs accept decimal hours (dot or comma):
-1.5 flight, 1.5 dual received, .5 simulated instrument, and 1.1 PIC are saved as
-90, 90, 30 and 66 integer minutes. PIC and dual received can be entered independently;
-blank fields use crew-based calculation, explicit zero stays zero, and Reset to auto
-restores calculation. Simulator sessions remain separate from flight totals.
+A Hobbs difference or entered total is at most 24 hours.
+
+Only the entered total and the PIC and dual received credits follow the Time Display preference:
+with decimal display they take decimal hours (dot or comma), so 1.5 is saved as 90 minutes and
+.4 as 24; with hours-and-minutes display they take whole minutes. Every other duration field,
+such as night, IFR, simulated instrument or PICUS time, stays in whole minutes.
+
+PIC and dual received are independent credits. A blank field is calculated from the crew, an
+explicit zero stays zero, and Reset to auto restores calculation. Each credit fits within the
+total, and the two together fit within it unless the flight is declared PIC while receiving
+instruction ("I was PIC", offered with an instructor on board for FAA licence holders, or
+whenever a dual received credit is entered). For example, 1.5 flight with 1.1 PIC and .4 dual
+received is accepted; 1.1 PIC with 1.5 dual received needs that declaration. Simulator sessions
+remain separate from flight totals.
+
+Standard CSV and JSON backups retain the method, the original readings and the entered values.
+EASA/FAA CSV and PDF layouts continue to use the recorded total. Live Quick Log remains based on
+its block events. The frontend and companion API change must be deployed together; regenerate
+the client from the companion API specification during development.
 
 The entry pattern follows LogTen's documented [manual totals](https://support.logten.com/en/articles/11641691-calculating-total-time-with-logten)
 and [per-field auto-fill](https://support.logten.com/en/articles/11604664-save-time-with-auto-fill-times-ios).
