@@ -16,7 +16,7 @@ import { airportDisplay, normalizeLocation } from '../../lib/airport';
 import { cn } from '../../lib/cn';
 import { extractApiCode, extractApiError, extractApiFieldErrors } from '../../lib/errors';
 import { flightTimeErrorMessage } from '../../lib/flightTimeErrors';
-import { enteredCreditErrors, MAX_SOURCE_MINUTES, type CreditError } from '../../lib/flightTimeEntry';
+import { creditRole, durationEntryInvalid, enteredCreditErrors, MAX_SOURCE_MINUTES, type CreditIssue } from '../../lib/flightTimeEntry';
 import { useAuthStore } from '../../stores/authStore';
 import { isCanonicalTime, type ClockFormat } from '../../lib/timeOfDay';
 import { TimeOfDayInput } from '../ui/TimeOfDayInput';
@@ -58,14 +58,23 @@ const getCurrentUtcTime = (): string => {
 /** Sentinel message for a time field that does not parse; rendered via `form.invalidTime`. */
 const INVALID_TIME = 'invalidTime';
 
+/** Sentinel message for identical off- and on-block times on a flight with entered credits. */
+const BLOCK_TIMES_EQUAL = 'blockTimesEqual';
+
+/** Sentinel messages for number fields, rendered via `durationEntry` translations. */
+const WHOLE_MINUTES = 'wholeMinutes';
+const WHOLE_NUMBER = 'wholeNumber';
+const minutesField = () => z.number({ message: WHOLE_MINUTES }).int(WHOLE_MINUTES).min(0, WHOLE_MINUTES);
+const countField = () => z.number({ message: WHOLE_NUMBER }).int(WHOLE_NUMBER).min(0, WHOLE_NUMBER);
+
 const flightSchema = z.object({
   date: z.string().min(1, 'Date is required'),
   isSimulator: z.boolean(),
   flightTimeMethod: z.enum(['block', 'hobbs', 'manual']),
   totalTimeOverride: z.boolean(),
-  manualTotalTime: z.number().int().min(0).max(2147483647).optional(),
-  picTime: z.number().int().min(0).optional(),
-  dualTime: z.number().int().min(0).optional(),
+  manualTotalTime: minutesField().max(2147483647, WHOLE_MINUTES).optional(),
+  picTime: minutesField().optional(),
+  dualTime: minutesField().optional(),
   hobbsStart: z.string(),
   hobbsEnd: z.string(),
   aircraftReg: z.string().max(20),
@@ -79,10 +88,10 @@ const flightSchema = z.object({
   route: z.string().optional().or(z.literal('')),
   ifrTime: z.number().min(0),
   landings: z.number().int().min(0),
-  takeoffsDay: z.number().int().min(0).optional(),
-  takeoffsNight: z.number().int().min(0).optional(),
-  nightTime: z.number().int().min(0).optional(),
-  crossCountryTime: z.number().int().min(0).optional(),
+  takeoffsDay: countField().optional(),
+  takeoffsNight: countField().optional(),
+  nightTime: minutesField().optional(),
+  crossCountryTime: minutesField().optional(),
   remarks: z.string().optional().or(z.literal('')),
   // New fields
   instructorName: z.string().optional().or(z.literal('')),
@@ -100,7 +109,7 @@ const flightSchema = z.object({
   launchMethod: z.string().optional().or(z.literal('')),
   // Phase 6c regulatory compliance fields
   picName: z.string().optional().or(z.literal('')),
-  multiPilotTime: z.number().int().min(0).optional(),
+  multiPilotTime: minutesField().optional(),
   picusTime: z.number().min(0),
   spicTime: z.number().min(0),
   examinerTime: z.number().min(0),
@@ -163,7 +172,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   const clockFormat = (user?.clockFormat as ClockFormat) ?? '24h';
 
   const isEditing = !!flightId;
-  const timeError = (message?: string) => (message === INVALID_TIME ? t('form.invalidTime') : message);
+  const timeError = (message?: string) => (message === INVALID_TIME ? t('form.invalidTime') : message === BLOCK_TIMES_EQUAL ? t('durationEntry.blockTimesEqual') : message);
   const lastFlight = recentFlightsData?.data?.[0];
 
   // Aircraft autocomplete state
@@ -273,6 +282,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
 
   useEffect(() => {
     if (existingFlight && isEditing) {
+      const loadSeparator = useAuthStore.getState().user?.decimalSeparator ?? 'comma';
       const loaded: FlightFormData = {
         date: existingFlight.date,
         flightTimeMethod: existingFlight.flightTimeMethod ?? 'block',
@@ -280,8 +290,8 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         manualTotalTime: existingFlight.manualTotalTime,
         picTime: existingFlight.picTimeOverride ? existingFlight.picTime : undefined,
         dualTime: existingFlight.dualTimeOverride ? existingFlight.dualTime : undefined,
-        hobbsStart: formatHobbsReading(existingFlight.hobbsStartTenths, decimalSeparator),
-        hobbsEnd: formatHobbsReading(existingFlight.hobbsEndTenths, decimalSeparator),
+        hobbsStart: formatHobbsReading(existingFlight.hobbsStartTenths, loadSeparator),
+        hobbsEnd: formatHobbsReading(existingFlight.hobbsEndTenths, loadSeparator),
         isSimulator: existingFlight.isSimulator ?? false,
         aircraftReg: existingFlight.aircraftReg,
         aircraftType: existingFlight.aircraftType,
@@ -340,7 +350,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         })));
       }
     }
-  }, [existingFlight, isEditing, reset, decimalSeparator]);
+  }, [existingFlight, isEditing, reset]);
 
 
 
@@ -600,22 +610,45 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
     (currentAircraftClass && currentAircraftClass.toLowerCase().includes('glider')));
 
   const loadedPicWhileDual = isEditing ? Boolean(existingFlight?.isPic && existingFlight?.isDual) : undefined;
+  const watchedDualCredit = watch('dualTime');
   const picWhileDualShown = showPicWhileDual({
     receivingInstruction: !isSim && receivesInstruction(crewMembers),
     licences,
     declared: Boolean(loadedPicWhileDual),
+    dualCredit: !isSim && watchedDualCredit !== undefined && Number.isFinite(watchedDualCredit) && watchedDualCredit > 0,
   });
 
   const hadApproaches = isEditing && (existingFlight?.approaches?.length ?? 0) > 0;
 
+  const creditMessage = ({ error, derived }: CreditIssue, total: number) => {
+    const values = { total: formatDuration(total, fmt, decimalSeparator), derived: formatDuration(derived ?? 0, fmt, decimalSeparator) };
+    const message = t(`durationEntry.${error}`, values);
+    const hint = picWhileDualShown && (error === 'creditsExceedTotal' || error === 'derivedDualExceedsTotal' || error === 'derivedPicExceedsTotal');
+    return hint ? `${message} ${t('durationEntry.picWhileDualHint')}` : message;
+  };
+
   const onSubmit = async (data: FlightFormData) => {
-    const declaredPicWhileDual = (picWhileDualShown ? data.picWhileDual : Boolean(loadedPicWhileDual)) &&
-      (receivesInstruction(crewMembers) || (data.dualTime ?? 0) > 0);
-    const creditErrors = data.isSimulator ? {} : enteredCreditErrors(data.picTime, data.dualTime, currentBlockMinutes, declaredPicWhileDual);
-    const creditFields = Object.entries(creditErrors) as ['picTime' | 'dualTime', CreditError][];
+    const creditsEntered = !data.isSimulator && (data.picTime !== undefined || data.dualTime !== undefined);
+    const clocksIdentical = data.flightTimeMethod === 'block' && !data.totalTimeOverride && !blockTimesUnchanged &&
+      !!data.offBlockTime && data.offBlockTime === data.onBlockTime;
+    if (creditsEntered && clocksIdentical) {
+      setError('onBlockTime', { type: 'validate', message: BLOCK_TIMES_EQUAL });
+      return;
+    }
+    const declaredFunction = [data.picusTime, data.spicTime, data.reliefTime]
+      .reduce((sum, minutes) => sum + (Number.isFinite(minutes) && minutes > 0 ? minutes : 0), 0);
+    const creditIssues = creditsEntered && currentBlockMinutes !== null ? enteredCreditErrors({
+      pic: data.picTime,
+      dual: data.dualTime,
+      total: currentBlockMinutes,
+      declared: picWhileDualShown ? data.picWhileDual : Boolean(loadedPicWhileDual),
+      receivingInstruction: receivesInstruction(crewMembers),
+      role: creditRole(crewMembers, user?.name ?? '', declaredFunction),
+      declaredFunction,
+    }) : {};
+    const creditFields = Object.entries(creditIssues) as ['picTime' | 'dualTime', CreditIssue][];
     if (creditFields.length > 0) {
-      const total = formatDuration(currentBlockMinutes ?? 0, fmt, decimalSeparator);
-      for (const [field, error] of creditFields) setError(field, { type: 'validate', message: t(`durationEntry.${error}`, { total }) });
+      for (const [field, issue] of creditFields) setError(field, { type: 'validate', message: creditMessage(issue, currentBlockMinutes ?? 0) });
       return;
     }
     try {
@@ -733,8 +766,15 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
 
   const overrideFieldLabel = (field: string) => t(revisionFieldLabelKey(field));
 
-  const overrideError = (field: (typeof OVERRIDE_FORM_FIELDS)[number]) =>
-    errors[field]?.message ? <p className="form-error">{errors[field]?.message}</p> : null;
+  const numberMessage = (message: string) =>
+    message === WHOLE_MINUTES ? t('durationEntry.wholeMinutes') : message === WHOLE_NUMBER ? t('durationEntry.wholeNumber') : message;
+
+  const overrideError = (field: (typeof OVERRIDE_FORM_FIELDS)[number]) => {
+    const message = errors[field]?.message;
+    if (!message) return null;
+    if ((field === 'picTime' || field === 'dualTime') && durationEntryInvalid(getValues(field))) return null;
+    return <p className="form-error">{numberMessage(message)}</p>;
+  };
 
   const [timeSourceOpened, setTimeSourceOpened] = useState(false);
   const timeSourceShown = timeSourceOpened || flightTimeMethod !== 'block' || totalTimeOverride ||
@@ -744,8 +784,13 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   }, [timeSourceShown]);
 
   // Clock inputs, folded when the time source is not block.
+  const clocksFilled = !!(watchedOffBlock || watchedOnBlock || watchedDeparture || watchedArrival || errors.offBlockTime || errors.onBlockTime || errors.departureTime || errors.arrivalTime);
+  const [clocksOpened, setClocksOpened] = useState(false);
+  useEffect(() => {
+    if (clocksFilled) setClocksOpened(true);
+  }, [clocksFilled]);
   const clockSection = (grid: ReactNode) => flightTimeMethod === 'block' ? grid : (
-    <details key="optional-clocks" open={!!(watchedOffBlock || watchedOnBlock || watchedDeparture || watchedArrival || errors.offBlockTime || errors.onBlockTime || errors.departureTime || errors.arrivalTime)}>
+    <details key="optional-clocks" open={clocksOpened || clocksFilled} onToggle={(event) => setClocksOpened(event.currentTarget.open)}>
       <summary className="form-label cursor-pointer min-h-11 py-2">{t('timeSource.optionalClocks')}</summary>
       {grid}
     </details>
@@ -1037,12 +1082,14 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
               if (event.target.value !== 'manual' && !Number.isFinite(getValues('manualTotalTime'))) {
                 setValue('manualTotalTime', undefined); clearErrors('manualTotalTime');
               }
-              // Discard only generated new-flight clock defaults, never pilot-entered clocks.
+              // Clears untouched generated clock defaults of a new flight.
               if (!isEditing && field.value === 'block' && event.target.value !== 'block' && !dirtyFields.offBlockTime && !dirtyFields.onBlockTime) {
                 setValue('offBlockTime', ''); setValue('onBlockTime', '');
               }
               if (event.target.value === 'manual' && !getValues('manualTotalTime') && currentBlockMinutes) setValue('manualTotalTime', currentBlockMinutes);
-              if (field.value === 'manual' && event.target.value !== 'manual') setValue('totalTimeOverride', Number.isFinite(getValues('manualTotalTime')) && !!getValues('manualTotalTime'));
+              if (field.value === 'manual' && event.target.value !== 'manual') {
+                setValue('totalTimeOverride', false); setValue('manualTotalTime', undefined); clearErrors('manualTotalTime');
+              }
               field.onChange(event);
             }} aria-describedby="flightTimeMethodHelp durationFormatHelp" className="input w-full">
               <option value="block">{t('hobbs.block')}</option>
@@ -1085,7 +1132,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
                   entryFormat={fmt} decimalSeparator={decimalSeparator} invalid={!!errors.manualTotalTime} />
               )} />
               <p className="form-helper">{t(fmt === 'decimal' ? 'durationEntry.hours' : 'common:minutes')}</p>
-              {errors.manualTotalTime && <p className="form-error">{t('durationEntry.required')}</p>}
+              {errors.manualTotalTime && !durationEntryInvalid(getValues('manualTotalTime')) && <p className="form-error">{t('durationEntry.required')}</p>}
             </div>
           )}
 
@@ -1254,7 +1301,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         </div>,
         )}
         {flightTimeMethod !== 'block' && !watchedOffBlock && !watchedOnBlock && <p className="form-helper mb-3">{t('timeSource.noClockHelp')}</p>}
-        {removingClockEvidence && <div className="mb-4 rounded-lg border border-amber-500 p-3">
+        {removingClockEvidence && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20">
           <label htmlFor="clockTimePolicy" className="form-label">{t('timeSource.reviewClocks')}</label>
           <select id="clockTimePolicy" value={clockTimePolicy} onChange={(e) => setClockTimePolicy(e.target.value as typeof clockTimePolicy)} className="input w-full">
             <option value="">{t('timeSource.choose')}</option>

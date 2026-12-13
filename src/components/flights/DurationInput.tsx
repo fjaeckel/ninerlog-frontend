@@ -1,8 +1,7 @@
 import { useState, useCallback, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { parseFlightTimeEntry, formatFlightTimeEntry } from '../../lib/flightTimeEntry';
-import type { DecimalSeparator } from '../../lib/duration';
-import { parseDuration, formatDuration, type TimeDisplayFormat } from '@/lib/duration';
+import { durationEntryInvalid, parseFlightTimeEntry, formatFlightTimeEntry } from '@/lib/flightTimeEntry';
+import { parseDuration, formatDuration, type DecimalSeparator, type TimeDisplayFormat } from '@/lib/duration';
 
 interface DurationInputProps {
   /** Current value in minutes */
@@ -27,7 +26,6 @@ interface DurationInputProps {
   onBlur?: () => void;
   inputRef?: Ref<HTMLInputElement>;
   invalid?: boolean;
-
 }
 
 /**
@@ -98,29 +96,42 @@ interface FlightDurationInputProps extends Omit<DurationInputProps, 'value'> {
 
 export function DurationInput({ inputRef, ...props }: FlightDurationInputProps) {
   if (props.entryFormat === undefined) return <LegacyDurationInput {...props} value={props.value ?? 0} />;
-  if (props.entryFormat === 'hm') return (
+  if (props.entryFormat === 'hm') return <MinutesDurationInput {...props} inputRef={inputRef} />;
+  return <DecimalDurationInput {...props} inputRef={inputRef} />;
+}
+
+function MinutesDurationInput({ inputRef, ...props }: FlightDurationInputProps) {
+  const { t } = useTranslation('flights');
+  const invalid = durationEntryInvalid(props.value, props.min ?? 0);
+  const errorId = `${props.id}-duration-error`;
+  return <>
     <input ref={inputRef} id={props.id} type="number" min={props.min ?? 0} step="1"
-      value={props.value ?? ''} disabled={props.disabled} className={props.className ?? 'input'}
-      placeholder={props.placeholder} aria-invalid={props.invalid}
+      value={props.value === undefined || Number.isNaN(props.value) ? '' : props.value} disabled={props.disabled}
+      className={props.className ?? 'input'} placeholder={props.placeholder}
+      aria-invalid={props.invalid || invalid} aria-describedby={invalid ? errorId : undefined}
       onChange={(e) => {
-        if (e.target.value === '') { if (props.onEmpty) props.onEmpty(); else props.onChange(0); }
+        if (e.target.value === '') {
+          if (e.target.validity.badInput) props.onChange(Number.NaN);
+          else if (props.onEmpty) props.onEmpty(); else props.onChange(0);
+        }
         else props.onChange(Number(e.target.value));
       }} onBlur={props.onBlur} />
-  );
-  return <DecimalDurationInput {...props} inputRef={inputRef} />;
+    {invalid && <p id={errorId} role="alert" className="form-error">{t('durationEntry.wholeMinutes')}</p>}
+  </>;
 }
 
 function DecimalDurationInput({ inputRef, ...props }: FlightDurationInputProps) {
   const { t } = useTranslation('flights');
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
-  const invalid = props.value !== undefined && (!Number.isFinite(props.value) || props.value < (props.min ?? 0));
-  const formatted = formatFlightTimeEntry(props.value, 'decimal', props.decimalSeparator ?? 'dot');
+  const separator = props.decimalSeparator ?? 'dot';
+  const invalid = durationEntryInvalid(props.value, props.min ?? 0);
+  const formatted = formatFlightTimeEntry(props.value, 'decimal', separator);
   const errorId = `${props.id}-duration-error`;
   return <>
     <input ref={inputRef} id={props.id} type="text" inputMode="decimal"
       value={focused || invalid ? text : formatted} disabled={props.disabled}
-      placeholder={props.placeholder ?? '0.0'}
+      placeholder={props.placeholder ?? t('durationEntry.placeholder', { example: separator === 'comma' ? '1,5' : '1.5' })}
       className={props.className ?? 'input'} aria-invalid={props.invalid || invalid}
       aria-describedby={invalid ? errorId : undefined}
       onFocus={() => { if (!invalid) setText(formatted); setFocused(true); }}

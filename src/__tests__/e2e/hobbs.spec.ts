@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiCall, registerAndLogin, seedAircraft } from './helpers';
+import { apiCall, registerAndLogin, seedAircraft, seedLicense } from './helpers';
 
 test('H1/T1: Hobbs preference, exact total, saved readings and per-flight block override', async ({ page }) => {
   test.setTimeout(120_000);
@@ -48,6 +48,7 @@ test('decimal entry of the entered total and credits, minutes for instrument fie
   test.setTimeout(120_000);
   const auth=await registerAndLogin(page);
   await seedAircraft(page,auth.accessToken,{registration:'N483MC',type:'C172'});
+  await seedLicense(page,auth.accessToken,{regulatoryAuthority:'FAA',licenseType:'PPL',issuingAuthority:'FAA'});
   await apiCall(page,'PATCH','/users/me',{defaultFlightTimeMethod:'manual',timeDisplayFormat:'decimal',decimalSeparator:'dot'},auth.accessToken);
   await page.goto('/profile'); await page.reload();
   await expect(page.getByLabel('Default Flight Time Tracking Method')).toHaveValue('manual');
@@ -67,6 +68,7 @@ test('decimal entry of the entered total and credits, minutes for instrument fie
   await expect(page.getByRole('alert')).not.toBeVisible();
   await page.locator('#picTime').fill('1.1');
   await page.locator('#dualTime').fill('1.5');
+  await expect(page.getByLabel(/i was pic/i)).toBeVisible();
   await page.getByRole('button', { name:'Instrument / IFR', exact:true }).click();
   await page.locator('#simulatedInstrumentTime').fill('30');
   await page.locator('button[type="submit"]').filter({hasText:'Log Flight'}).click();
