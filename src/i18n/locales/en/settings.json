@@ -19,7 +19,7 @@
     "title": "Home Airport",
     "description": "Your home base on the Reports page, and the point the farthest airport is measured from. Leave it empty to use the airport you have logged the most flights at.",
     "label": "Airport",
-    "placeholder": "ICAO code or airport name",
+    "placeholder": "Airport code or name",
     "save": "Save",
     "clear": "Clear",
     "automatic": "Not set — the most-visited airport in your logbook is used.",
@@ -27,7 +27,8 @@
     "currentCode": "Home base: {{code}}",
     "saved": "Home airport saved.",
     "cleared": "Home airport cleared — the most-visited airport is used again.",
-    "unknown": "That airport code is not in the airport database.",
+    "unknown": "That airport isn't in the airport database. Pick one from the list, or enter its ICAO, IATA or national code.",
+    "pickFromList": "Pick an airport from the list, or enter its code.",
     "failed": "Could not save the home airport."
   },
   "recency": {

@@ -8292,7 +8292,7 @@ export interface components {
             farthestAirport?: components["schemas"]["AnalyticsAirportRow"];
             /**
              * Format: double
-             * @description Great-circle distance from homeBase to the farthest visited airport.
+             * @description Great-circle distance from homeBase to the farthest visited airport, or from the most-visited airport when homeBase has no known position.
              */
             farthestAirportNm?: number;
             /**
@@ -8647,6 +8647,9 @@ export interface components {
              *     - `replace_would_drop_attachments` (409) — `mode=replace` found document
              *       files or signed flights
              *     - `backup_version_unsupported` (422) — the backup is from a newer major version
+             *
+             *     `PATCH /users/me` adds `unknown_airport` (400) — `homeAirport` is not in the
+             *     airport database.
              * @example email_not_verified
              */
             code?: string;
@@ -10008,7 +10011,7 @@ export interface operations {
                      */
                     logbookTerms?: "localized" | "english";
                     /**
-                     * @description Home airport, as an airport code (ICAO, or a national code such as FAA "5M6"). Stored as the airport database's identifier. An empty string clears it, so the most-visited airport is used again. Returns 400 when the code is not in the airport database.
+                     * @description Home airport, as an airport code: ICAO, national (such as FAA "5M6") or IATA. Stored as the airport database's identifier. An empty string clears it, so the most-visited airport is used again; null is ignored like an absent field. Returns 400 with `code: unknown_airport` when the code is not in the airport database.
                      * @example KPAO
                      */
                     homeAirport?: string;

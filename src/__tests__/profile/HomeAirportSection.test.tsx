@@ -81,16 +81,43 @@ describe('HomeAirportSection', () => {
     expect(await screen.findByText(/most-visited airport is used again/i)).toBeInTheDocument();
   });
 
-  it('reports an unknown airport code', async () => {
+  it('reports an unknown airport code in the UI language, not the API sentence', async () => {
     withUser(null);
     mockSave(async () => {
-      throw { status: 400, error: 'Unknown home airport code' };
+      throw { error: 'Unknown home airport code', code: 'unknown_airport', httpStatus: 400 };
     });
 
     renderWithClient(<HomeAirportSection />);
     await userEvent.type(screen.getByRole('combobox'), 'XQ9Z');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText(/not in the airport database/i)).toBeInTheDocument();
+    expect(await screen.findByText(/isn't in the airport database/i)).toBeInTheDocument();
+    expect(screen.queryByText('Unknown home airport code')).not.toBeInTheDocument();
+  });
+
+  it('asks for a pick instead of saving a typed airport name', async () => {
+    withUser(null);
+    const save = mockSave();
+
+    renderWithClient(<HomeAirportSection />);
+    await userEvent.type(screen.getByRole('combobox'), 'Konz Konen');
+
+    expect(screen.getByText(/pick an airport from the list/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.type(screen.getByRole('combobox'), '{Enter}');
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('shows a generic failure for other errors', async () => {
+    withUser(null);
+    mockSave(async () => {
+      throw { httpStatus: 503 };
+    });
+
+    renderWithClient(<HomeAirportSection />);
+    await userEvent.type(screen.getByRole('combobox'), 'EDDF');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Could not save the home airport.')).toBeInTheDocument();
   });
 });

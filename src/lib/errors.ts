@@ -34,6 +34,9 @@ export function extractApiError(err: unknown, fallback = 'An unexpected error oc
  */
 export function extractApiStatus(err: unknown): number | undefined {
   if (err && typeof err === 'object') {
+    // apiClient: status stamped onto the error body (HTTP_STATUS_KEY in api/client.ts)
+    const stamped = (err as { httpStatus?: unknown }).httpStatus;
+    if (typeof stamped === 'number') return stamped;
     // openapi-fetch: may have status on the error
     if ('status' in err && typeof (err as any).status === 'number') {
       return (err as any).status;

@@ -765,6 +765,15 @@ export const TARGETS = [
     },
   },
   {
+    name: 'profile-home-airport-typed-name',
+    path: '/profile',
+    act: async (page) => {
+      await page.locator('#homeAirport').fill('Konz Konen');
+      await page.locator('#homeAirport').blur();
+      await page.waitForTimeout(400);
+    },
+  },
+  {
     name: 'profile-home-airport-search',
     path: '/profile',
     act: async (page) => {

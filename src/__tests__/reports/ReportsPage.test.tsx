@@ -273,10 +273,23 @@ describe('ReportsPage', () => {
         ...mockAnalytics,
         records: { ...mockAnalytics.records, homeBase: 'LSZH', homeBaseName: 'Zurich', homeBaseSource: 'setting' },
       },
-    } as any);
+    } as never);
     renderWithProviders(<ReportsPage />);
     const detail = screen.getByText('Zurich · Set in settings');
     expect(within(detail.parentElement as HTMLElement).getByText('LSZH')).toBeInTheDocument();
+  });
+
+  it('shows a local-identifier home base by its name', () => {
+    mockUseAnalytics({
+      data: {
+        ...mockAnalytics,
+        records: { ...mockAnalytics.records, homeBase: 'DE-0249', homeBaseName: 'Konz-Könen Glider Field', homeBaseSource: 'setting' },
+      },
+    } as never);
+    renderWithProviders(<ReportsPage />);
+    const detail = screen.getByText('Set in settings');
+    expect(within(detail.parentElement as HTMLElement).getByText('Konz-Könen Glider Field')).toBeInTheDocument();
+    expect(screen.queryByText('DE-0249')).not.toBeInTheDocument();
   });
 
   it('renders aircraft, airport and approach breakdowns', () => {

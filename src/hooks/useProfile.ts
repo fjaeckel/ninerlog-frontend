@@ -66,7 +66,6 @@ export const useUpdateHomeAirport = () => {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['user', 'me'], data);
-      queryClient.invalidateQueries({ queryKey: ['user'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
   });

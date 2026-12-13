@@ -19,7 +19,7 @@
     "title": "Heimatflugplatz",
     "description": "Dein Heimatflugplatz auf der Berichtsseite und der Bezugspunkt für den am weitesten entfernten Flugplatz. Leer lassen, um den Flugplatz mit den meisten erfassten Flügen zu verwenden.",
     "label": "Flugplatz",
-    "placeholder": "ICAO-Code oder Flugplatzname",
+    "placeholder": "Flugplatzcode oder -name",
     "save": "Speichern",
     "clear": "Zurücksetzen",
     "automatic": "Nicht festgelegt — der meistbesuchte Flugplatz im Flugbuch wird verwendet.",
@@ -27,7 +27,8 @@
     "currentCode": "Heimatflugplatz: {{code}}",
     "saved": "Heimatflugplatz gespeichert.",
     "cleared": "Heimatflugplatz zurückgesetzt — der meistbesuchte Flugplatz wird wieder verwendet.",
-    "unknown": "Dieser Flugplatzcode ist nicht in der Flugplatzdatenbank.",
+    "unknown": "Dieser Flugplatz ist nicht in der Flugplatzdatenbank. Wähle einen aus der Liste oder gib seinen ICAO-, IATA- oder nationalen Code ein.",
+    "pickFromList": "Wähle einen Flugplatz aus der Liste oder gib seinen Code ein.",
     "failed": "Heimatflugplatz konnte nicht gespeichert werden."
   },
   "recency": {

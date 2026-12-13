@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentUser, useUpdateHomeAirport } from '../../hooks/useProfile';
 import { useAirport } from '../../hooks/useMaps';
 import { AirportInput } from '../flights/AirportInput';
-import { extractApiError, extractApiStatus } from '../../lib/errors';
+import { extractApiCode, extractApiError, extractApiStatus } from '../../lib/errors';
 
 /** Settings → home airport: overrides the most-visited airport as the Reports home base. */
 export function HomeAirportSection() {
@@ -23,6 +23,7 @@ export function HomeAirportSection() {
 
   const trimmed = code.trim().toUpperCase();
   const dirty = trimmed !== stored;
+  const notACode = /\s/.test(trimmed);
 
   const save = async (next: string) => {
     setMessage(null);
@@ -32,7 +33,10 @@ export function HomeAirportSection() {
       setMessage({ text: next === '' ? t('homeAirport.cleared') : t('homeAirport.saved'), ok: true });
     } catch (err) {
       setMessage({
-        text: extractApiStatus(err) === 400 ? t('homeAirport.unknown') : extractApiError(err, t('homeAirport.failed')),
+        text:
+          extractApiCode(err) === 'unknown_airport' || extractApiStatus(err) === 400
+            ? t('homeAirport.unknown')
+            : extractApiError(err, t('homeAirport.failed')),
         ok: false,
       });
     }
@@ -49,7 +53,7 @@ export function HomeAirportSection() {
         className="flex flex-wrap items-start gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (dirty) void save(trimmed);
+          if (dirty && !notACode) void save(trimmed);
         }}
       >
         <AirportInput
@@ -65,7 +69,7 @@ export function HomeAirportSection() {
           className="min-w-0 flex-1 basis-48"
         />
         <div className="flex gap-2">
-          <button type="submit" className="btn-primary" disabled={!dirty || update.isPending}>
+          <button type="submit" className="btn-primary" disabled={!dirty || notACode || update.isPending}>
             {t('homeAirport.save')}
           </button>
           {stored !== '' && (
@@ -80,6 +84,7 @@ export function HomeAirportSection() {
           )}
         </div>
       </form>
+      {notACode && <p className="form-helper">{t('homeAirport.pickFromList')}</p>}
       <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
         {stored === ''
           ? t('homeAirport.automatic')

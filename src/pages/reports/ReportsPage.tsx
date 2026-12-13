@@ -509,7 +509,7 @@ export default function ReportsPage() {
                 />
                 <StatTile
                   label={t('kpi.homeBase')}
-                  value={records.homeBase ?? '—'}
+                  value={airportDisplay(records.homeBase, records.homeBaseName)}
                   detail={homeBaseDetail(records, data.byAirport[0]?.name, t)}
                   icon={<Navigation className="w-4 h-4" />}
                   accent="amber"
@@ -813,7 +813,8 @@ type Translate = {
 function homeBaseDetail(records: AnalyticsRecords, mostVisitedName: string | null | undefined, t: Translate) {
   if (!records.homeBase) return undefined;
   const fromSetting = records.homeBaseSource === 'setting';
-  const name = records.homeBaseName ?? (fromSetting ? null : mostVisitedName) ?? null;
+  const resolved = records.homeBaseName ?? (fromSetting ? null : mostVisitedName) ?? null;
+  const name = isLocalIdent(records.homeBase) ? null : resolved;
   const source = records.homeBaseSource
     ? t(fromSetting ? 'kpi.homeBaseSetting' : 'kpi.homeBaseMostVisited')
     : null;
