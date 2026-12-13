@@ -194,6 +194,7 @@ export const TARGETS = [
     user: { defaultFlightTimeMethod: method, timeDisplayFormat: 'decimal', decimalSeparator: 'dot' },
     act: async (page) => {
       await page.getByRole('button', { name: /log flight|flug eintragen/i }).first().click();
+      if (method === 'block') await page.getByRole('button', { name: /hobbs, entered total|hobbs, erfasste gesamtzeit/i }).click();
       if (method === 'manual') await page.locator('#manualTotalTime').fill('1.5');
       if (method === 'hobbs') {
         await page.locator('#hobbsStart').fill('1523.4');

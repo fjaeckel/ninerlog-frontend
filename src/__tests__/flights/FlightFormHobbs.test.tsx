@@ -91,15 +91,15 @@ describe('decimal logbook entry', () => {
     change(/aircraft registration/i, 'N12345');
     change(/^departure/i, 'KORD'); change(/^arrival/i, 'KORD');
   };
-  it('saves 1.5 flight, 1.5 dual, .5 simulated instrument and 1.1 PIC', async () => {
+  it('saves 1.5 flight, .4 dual, .5 simulated instrument and 1.1 PIC', async () => {
     renderForm(); fillRequired();
     change(/^total flight time/i, '1.5'); change(/^pic(?: time)?$/i, '1.1');
-    change(/^dual received$/i, '1.5');
+    change(/^dual received$/i, '.4');
     fireEvent.click(screen.getByRole('button', { name: 'Instrument / IFR' }));
     change(/^simulated instrument/i, '.5');
     submit();
     await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
-    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ flightTimeMethod:'manual', manualTotalTime:90, overridePicTime:66, overrideDualTime:90, simulatedInstrumentTime:30 });
+    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ flightTimeMethod:'manual', manualTotalTime:90, overridePicTime:66, overrideDualTime:24, simulatedInstrumentTime:30 });
     expect(create.mutateAsync.mock.calls[0][0].offBlockTime).toBeUndefined();
   });
   it('accepts comma decimal hours and explicit zero credit', async () => {
@@ -177,6 +177,7 @@ describe('source authority refinements', () => {
     useAuthStore.getState().updateUser({ defaultFlightTimeMethod: 'block' });
     renderForm();
     expect(screen.getByLabelText(/^off-block/i)).not.toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: /hobbs, entered total or pic\/dual credits/i }));
     change(/flight time tracking method/i, 'manual');
     expect((document.getElementById('offBlockTime') as HTMLInputElement).value).toBe('');
     expect((document.getElementById('onBlockTime') as HTMLInputElement).value).toBe('');
@@ -203,18 +204,19 @@ describe('source authority refinements', () => {
     await waitFor(() => expect(update.mutateAsync).toHaveBeenCalledOnce());
     expect(update.mutateAsync.mock.calls[0][0].data.manualTotalTime).toBeNull();
   });
-  it('accepts the paper-logbook sample without clocks and keeps both credits', async () => {
+  it('accepts the paper-logbook sample without clocks when the credits fit the total', async () => {
     useAuthStore.getState().updateUser({ defaultFlightTimeMethod: 'manual', timeDisplayFormat: 'decimal' });
     renderForm();
     change(/aircraft registration/i, 'N5156CH');
-    change(/aircraft type/i, '172S');
+    fireEvent.click(screen.getByRole('button', { name: /N5156CH/ }));
+    fireEvent.change(screen.getByPlaceholderText(/^type \(e\.g\./i), { target: { value: '172S' } });
     change(/^departure/i, 'KBEC'); change(/^arrival/i, 'KBEC');
-    change(/^total flight time/i, '1.5'); change(/^pic(?: time)?$/i, '1.5'); change(/^dual received$/i, '1.5');
+    change(/^total flight time/i, '1.5'); change(/^pic(?: time)?$/i, '0'); change(/^dual received$/i, '1.5');
     change(/^night time/i, '0.0');
     fireEvent.click(screen.getByRole('button', { name: 'Instrument / IFR' }));
     change(/^simulated instrument/i, '1.1'); change(/^actual instrument/i, '0.0');
     submit();
     await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
-    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ aircraftReg: 'N5156CH', aircraftType: '172S', manualTotalTime: 90, overridePicTime: 90, overrideDualTime: 90, nightTime: 0, actualInstrumentTime: 0, simulatedInstrumentTime: 66 });
+    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ aircraftReg: 'N5156CH', aircraftType: '172S', manualTotalTime: 90, overridePicTime: 0, overrideDualTime: 90, nightTime: 0, actualInstrumentTime: 0, simulatedInstrumentTime: 66 });
   });
 });

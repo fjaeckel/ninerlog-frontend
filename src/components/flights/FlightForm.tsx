@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Controller, useForm } from 'react-hook-form';
 import { DurationInput } from './DurationInput';
@@ -11,10 +11,12 @@ import { useAircraft, useCreateAircraft } from '../../hooks/useAircraft';
 import { useLicenses } from '../../hooks/useLicenses';
 import { useCreateContact } from '../../hooks/useContacts';
 import { formatDuration, blockMinutes, type TimeDisplayFormat } from '../../lib/duration';
-import { parseHobbsReading, formatHobbsReading, hobbsMinutes } from '../../lib/hobbs';
+import { parseHobbsReading, formatHobbsReading, hobbsMinutes, hasNonBlockTimeSource, sessionTimeSourcePayload } from '../../lib/hobbs';
 import { airportDisplay, normalizeLocation } from '../../lib/airport';
 import { cn } from '../../lib/cn';
 import { extractApiCode, extractApiError, extractApiFieldErrors } from '../../lib/errors';
+import { flightTimeErrorMessage } from '../../lib/flightTimeErrors';
+import { enteredCreditErrors, MAX_SOURCE_MINUTES, type CreditError } from '../../lib/flightTimeEntry';
 import { useAuthStore } from '../../stores/authStore';
 import { isCanonicalTime, type ClockFormat } from '../../lib/timeOfDay';
 import { TimeOfDayInput } from '../ui/TimeOfDayInput';
@@ -123,10 +125,11 @@ const flightSchema = z.object({
   if (v.hobbsEnd && end === null) missing('hobbsEnd', 'hobbsInvalid');
   if (start !== null && end !== null && end <= start) missing('hobbsEnd', 'hobbsOrder');
   if (v.flightTimeMethod === 'manual' || v.totalTimeOverride) {
-    if (!v.manualTotalTime) missing('manualTotalTime', 'durationRequired');
+    if (!v.manualTotalTime || v.manualTotalTime > MAX_SOURCE_MINUTES) missing('manualTotalTime', 'durationRequired');
   } else if (v.flightTimeMethod === 'hobbs') {
     if (start === null) missing('hobbsStart', 'hobbsInvalid');
     if (end === null) missing('hobbsEnd', 'hobbsInvalid');
+    if (start !== null && end !== null && (end - start) * 6 > MAX_SOURCE_MINUTES) missing('hobbsEnd', 'hobbsTooLong');
   } else {
     if (!v.offBlockTime) missing('offBlockTime', 'Off-block time is required');
     if (!v.onBlockTime) missing('onBlockTime', 'On-block time is required');
@@ -585,6 +588,15 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   const hadApproaches = isEditing && (existingFlight?.approaches?.length ?? 0) > 0;
 
   const onSubmit = async (data: FlightFormData) => {
+    const declaredPicWhileDual = (picWhileDualShown ? data.picWhileDual : Boolean(loadedPicWhileDual)) &&
+      (receivesInstruction(crewMembers) || (data.dualTime ?? 0) > 0);
+    const creditErrors = data.isSimulator ? {} : enteredCreditErrors(data.picTime, data.dualTime, currentBlockMinutes, declaredPicWhileDual);
+    const creditFields = Object.entries(creditErrors) as ['picTime' | 'dualTime', CreditError][];
+    if (creditFields.length > 0) {
+      const total = formatDuration(currentBlockMinutes ?? 0, fmt, decimalSeparator);
+      for (const [field, error] of creditFields) setError(field, { type: 'validate', message: t(`durationEntry.${error}`, { total }) });
+      return;
+    }
     try {
       // Columns both kinds of entry carry.
       const sharedPayload = {
@@ -655,6 +667,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       if (isEditing && flightId) {
         const timingPayload = omitUnchanged(basePayload, data) as FlightUpdate;
         if (removingClockEvidence && clockTimePolicy) timingPayload.clockTimePolicy = clockTimePolicy;
+        if (data.isSimulator) Object.assign(timingPayload, sessionTimeSourcePayload(existingFlight));
         if (!data.isSimulator && (data.flightTimeMethod !== 'block' || data.totalTimeOverride)) {
           if (!data.offBlockTime && loadedValues.current?.offBlockTime) timingPayload.offBlockTime = null;
           if (!data.onBlockTime && loadedValues.current?.onBlockTime) timingPayload.onBlockTime = null;
@@ -694,13 +707,28 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       }
       setBannerOverrideFields(OVERRIDE_BANNER_FIELDS.filter((field) => field in fieldErrors));
     }
-    setApiError(logbookErrorMessage(error, t) ?? extractApiError(error, t('form.failedToSave')));
+    setApiError(logbookErrorMessage(error, t) ?? flightTimeErrorMessage(error, t) ?? extractApiError(error, t('form.failedToSave')));
   };
 
   const overrideFieldLabel = (field: string) => t(revisionFieldLabelKey(field));
 
   const overrideError = (field: (typeof OVERRIDE_FORM_FIELDS)[number]) =>
     errors[field]?.message ? <p className="form-error">{errors[field]?.message}</p> : null;
+
+  const [timeSourceOpened, setTimeSourceOpened] = useState(false);
+  const timeSourceShown = timeSourceOpened || flightTimeMethod !== 'block' || totalTimeOverride ||
+    !!watchedHobbsStart || !!watchedHobbsEnd || watch('picTime') !== undefined || watch('dualTime') !== undefined;
+  useEffect(() => {
+    if (timeSourceShown) setTimeSourceOpened(true);
+  }, [timeSourceShown]);
+
+  // Clock inputs, folded when the time source is not block.
+  const clockSection = (grid: ReactNode) => flightTimeMethod === 'block' ? grid : (
+    <details key="optional-clocks" open={!!(watchedOffBlock || watchedOnBlock || watchedDeparture || watchedArrival || errors.offBlockTime || errors.onBlockTime || errors.departureTime || errors.arrivalTime)}>
+      <summary className="form-label cursor-pointer min-h-11 py-2">{t('timeSource.optionalClocks')}</summary>
+      {grid}
+    </details>
+  );
 
   const hobbsInputs = (
     <>
@@ -711,7 +739,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             <input id={field} {...register(field)} type="text" inputMode="decimal" maxLength={9}
               aria-invalid={!!errors[field]} aria-describedby={errors[field] ? `${field}Error` : undefined}
               className={cn('input font-mono tabular-nums', errors[field] && 'input-error')} />
-            {errors[field] && <p id={`${field}Error`} role="alert" className="form-error">{t(errors[field]?.message === 'hobbsOrder' ? 'hobbs.order' : 'hobbs.invalid')}</p>}
+            {errors[field] && <p id={`${field}Error`} role="alert" className="form-error">{t(errors[field]?.message === 'hobbsOrder' ? 'hobbs.order' : errors[field]?.message === 'hobbsTooLong' ? 'hobbs.tooLong' : 'hobbs.invalid')}</p>}
           </div>
         ))}
       </div>
@@ -763,6 +791,9 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       </div>
       {isSim && (
         <p className="-mt-4 text-xs text-slate-500 dark:text-slate-400">{t('form.simulatorHelper')}</p>
+      )}
+      {isSim && isEditing && hasNonBlockTimeSource(existingFlight) && (
+        <p role="status" className="-mt-4 text-xs text-amber-700 dark:text-amber-300">{t('timeSource.sessionClearsSource')}</p>
       )}
 
       {/* Auto-fill from last flight — prominent banner */}
@@ -871,11 +902,8 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
           )}
         </div>
 
-        {!isSim && <div className="mt-3">
-          <label htmlFor="flightAircraftType" className="form-label">{t('fields.aircraftType')} <span className="text-red-500">*</span></label>
-          <input {...register('aircraftType')} id="flightAircraftType" type="text" className="input uppercase" placeholder="C172 / 172S" />
-          {errors.aircraftType && <p role="alert" className="form-error">{errors.aircraftType.message}</p>}
-        </div>}
+        {/* Hidden aircraft type — auto-filled from aircraft selection */}
+        {!isSim && <input {...register('aircraftType')} type="hidden" />}
 
         {/* Quick-add aircraft inline form */}
         {!isSim && showQuickAdd && (
@@ -969,8 +997,19 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         </fieldset>
       )}
 
-      {/* Route & Times */}
-      {!isSim && (
+      {!isSim && !timeSourceShown && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          {isEditing && existingFlight && (
+            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+              {t('detail.totalBlockTime')}: <span className="font-mono tabular-nums">{formatDuration(existingFlight.totalTime, fmt, decimalSeparator)}</span>
+            </p>
+          )}
+          <button type="button" className="link text-sm min-h-11 ml-auto" aria-expanded={false} onClick={() => setTimeSourceOpened(true)}>
+            {t('timeSource.showOptions')}
+          </button>
+        </div>
+      )}
+      {!isSim && timeSourceShown && (
         <fieldset>
           <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('hobbs.method')}</legend>
           <label htmlFor="flightTimeMethod" className="sr-only">{t('hobbs.method')}</label>
@@ -1087,9 +1126,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         </div>
         <p className="form-helper -mt-2 mb-4">{t('form.locationHelper')}</p>
 
-        <details key={flightTimeMethod === 'block' ? 'block-clocks' : 'optional-clocks'} open={flightTimeMethod === 'block' || !!(watchedOffBlock || watchedOnBlock || watch('departureTime') || watch('arrivalTime') || errors.offBlockTime || errors.onBlockTime || errors.departureTime || errors.arrivalTime)}>
-          <summary className="form-label cursor-pointer min-h-11 py-2">{t(flightTimeMethod === 'block' ? 'timeSource.clockTimes' : 'timeSource.optionalClocks')}</summary>
-        {/* Off-Block → On-Block → Takeoff → Landing */}
+        {clockSection(
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4 [&>*]:min-w-0">
           <div>
             <label htmlFor="offBlockTime" className="form-label">
@@ -1195,9 +1232,8 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
               <p className="form-error">{timeError(errors.arrivalTime.message)}</p>
             )}
           </div>
-        </div>
-
-        </details>
+        </div>,
+        )}
         {flightTimeMethod !== 'block' && !watchedOffBlock && !watchedOnBlock && <p className="form-helper mb-3">{t('timeSource.noClockHelp')}</p>}
         {removingClockEvidence && <div className="mb-4 rounded-lg border border-amber-500 p-3">
           <label htmlFor="clockTimePolicy" className="form-label">{t('timeSource.reviewClocks')}</label>
@@ -1347,7 +1383,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         </div>
       </fieldset>
 
-      {!isSim && (
+      {!isSim && timeSourceShown && (
         <fieldset>
           <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('sections.pilotTime')}</legend>
           <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0 [&_.form-label]:min-h-10 sm:[&_.form-label]:min-h-0">
