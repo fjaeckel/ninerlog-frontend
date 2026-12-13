@@ -76,8 +76,7 @@ describe('preference refetch during an edit', () => {
 });
 
 describe('PIC-while-dual declaration', () => {
-  it('is offered with a positive dual credit to an EASA pilot without an instructor', () => {
-    easaOnly();
+  it('is offered with a positive dual credit to an FAA pilot without an instructor', () => {
     renderForm(); fillRoute();
     change(/^total flight time/i, '1.5');
     expect(screen.queryByLabelText(/i was pic/i)).not.toBeInTheDocument();
@@ -87,8 +86,27 @@ describe('PIC-while-dual declaration', () => {
     expect(screen.queryByLabelText(/i was pic/i)).not.toBeInTheDocument();
   });
 
-  it('a declared flight without an instructor sends both credits and isPic', async () => {
+  it('G1/G2: an EASA-only pilot with a dual credit gets no toggle and the plain overlap message', async () => {
     easaOnly();
+    renderForm(); fillRoute();
+    change(/^total flight time/i, '1.5'); change(/^pic(?: time)?$/i, '1.1'); change(/^dual received$/i, '1.5');
+    expect(screen.queryByLabelText(/i was pic/i)).not.toBeInTheDocument();
+    submit();
+    const message = await screen.findByText(/PIC and dual received together exceed the total flight time \(1\.5h\)/);
+    expect(message.textContent).toBe('PIC and dual received together exceed the total flight time (1.5h).');
+    expect(create.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('data wins: an EASA-only pilot sees the declaration on a flight already logged PIC while dual', async () => {
+    easaOnly();
+    vi.spyOn(flights, 'useFlight').mockReturnValue({
+      data: { ...instructorFlight, crewMembers: [], isPic: true, isDual: true, picTime: 90, dualTime: 90, dualTimeOverride: true },
+    } as never);
+    renderForm('f1');
+    await waitFor(() => expect(screen.getByLabelText(/i was pic/i)).toBeChecked());
+  });
+
+  it('a declared flight without an instructor sends both credits and isPic', async () => {
     renderForm(); fillRoute();
     change(/^total flight time/i, '1.5'); change(/^pic(?: time)?$/i, '1.5'); change(/^dual received$/i, '1.5');
     fireEvent.click(screen.getByLabelText(/i was pic/i));

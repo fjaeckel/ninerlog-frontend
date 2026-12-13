@@ -25,13 +25,12 @@ export interface PicWhileDualVisibility {
 }
 
 /**
- * The "PIC while receiving instruction" toggle renders with a positive dual
- * received credit, and on a dual flight for an FAA licence holder, for a
- * flight already logged that way, or while the licences are unknown.
+ * The "PIC while receiving instruction" toggle renders on a dual flight or
+ * with a positive dual received credit, for an FAA licence holder, for a
+ * flight already logged that way, and while the licences are unknown.
  */
 export function showPicWhileDual({ receivingInstruction, licences, declared, dualCredit = false }: PicWhileDualVisibility): boolean {
-  if (dualCredit) return true;
-  if (!receivingInstruction) return false;
+  if (!receivingInstruction && !dualCredit) return false;
   if (declared || licences === undefined) return true;
   return holdsFaaLicence(licences);
 }

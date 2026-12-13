@@ -161,8 +161,8 @@ such as night, IFR, simulated instrument or PICUS time, stays in whole minutes.
 PIC and dual received are independent credits. A blank field is calculated from the crew, an
 explicit zero stays zero, and Reset to auto restores calculation. Each credit fits within the
 total, and the two together fit within it unless the flight is declared PIC while receiving
-instruction ("I was PIC", offered with an instructor on board for FAA licence holders, or
-whenever a dual received credit is entered). For example, 1.5 flight with 1.1 PIC and .4 dual
+instruction ("I was PIC", offered to FAA licence holders with an instructor on board or an
+entered dual received credit, and on flights already logged that way). For example, 1.5 flight with 1.1 PIC and .4 dual
 received is accepted; 1.1 PIC with 1.5 dual received needs that declaration. Simulator sessions
 remain separate from flight totals.
 
