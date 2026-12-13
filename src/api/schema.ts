@@ -3383,6 +3383,11 @@ export interface components {
              */
             logbookTerms: "localized" | "english";
             /**
+             * @description Home airport the user set. Null when unset, in which case the most-visited airport in the logbook stands in for it.
+             * @example KPAO
+             */
+            homeAirport?: string | null;
+            /**
              * @description User's preferred decimal separator for number display. "comma" for European style (1,5), "dot" for US/UK style (1.5).
              * @default comma
              * @example comma
@@ -8287,14 +8292,25 @@ export interface components {
             farthestAirport?: components["schemas"]["AnalyticsAirportRow"];
             /**
              * Format: double
-             * @description Great-circle distance from the home base to the farthest visited airport.
+             * @description Great-circle distance from homeBase to the farthest visited airport.
              */
             farthestAirportNm?: number;
             /**
-             * @description Most-visited airport, used as the reference point for farthestAirport.
+             * @description The user's homeAirport when set, otherwise the most-visited airport in the timeframe. Reference point for farthestAirport.
              * @example EDNY
              */
             homeBase?: string | null;
+            /**
+             * @description Name of homeBase. Null when the code does not resolve against the airport database.
+             * @example Friedrichshafen Airport
+             */
+            homeBaseName?: string | null;
+            /**
+             * @description Where homeBase comes from — "setting" for the user's homeAirport, "mostVisited" for the most-visited airport. Null when homeBase is null.
+             * @example mostVisited
+             * @enum {string|null}
+             */
+            homeBaseSource?: "setting" | "mostVisited" | "null" | null;
         };
         AnalyticsFlightRef: {
             /** Format: uuid */
@@ -9991,6 +10007,11 @@ export interface operations {
                      * @enum {string}
                      */
                     logbookTerms?: "localized" | "english";
+                    /**
+                     * @description Home airport, as an airport code (ICAO, or a national code such as FAA "5M6"). Stored as the airport database's identifier. An empty string clears it, so the most-visited airport is used again. Returns 400 when the code is not in the airport database.
+                     * @example KPAO
+                     */
+                    homeAirport?: string;
                     /**
                      * @description Preferred decimal separator for number display
                      * @enum {string}

@@ -196,7 +196,7 @@ export function exportAnalyticsToCSV(a: FlightAnalytics) {
       ['Busiest day', r.busiestDayFlights || '', r.busiestDay ?? ''],
       ['Busiest month', r.busiestMonthMinutes ? fmt(r.busiestMonthMinutes) : '', r.busiestMonth ?? ''],
       ['Busiest year', r.busiestYearMinutes ? fmt(r.busiestYearMinutes) : '', r.busiestYear ?? ''],
-      ['Home base', r.homeBase ?? '', a.byAirport[0]?.name ?? ''],
+      ['Home base', r.homeBase ?? '', r.homeBaseName ?? (r.homeBaseSource === 'setting' ? '' : (a.byAirport[0]?.name ?? ''))],
       [
         'Farthest airport',
         r.farthestAirport?.icao ?? '',
@@ -340,7 +340,7 @@ ${table(
     ],
     ['Busiest day', r.busiestDayFlights || '—', r.busiestDay ?? ''],
     ['Busiest month', r.busiestMonthMinutes ? fmt(r.busiestMonthMinutes) : '—', r.busiestMonth ?? ''],
-    ['Home base', r.homeBase ?? '—', a.byAirport[0]?.name ?? ''],
+    ['Home base', r.homeBase ?? '—', r.homeBaseName ?? (r.homeBaseSource === 'setting' ? '' : (a.byAirport[0]?.name ?? ''))],
     [
       'Farthest airport',
       r.farthestAirport?.icao ?? '—',

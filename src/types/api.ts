@@ -36,6 +36,8 @@ export interface User {
   flightListColumnMode?: 'auto' | 'custom';
   /** The optional flights-list columns to show in 'custom' mode */
   flightListColumns?: string[];
+  /** Home airport the user set; null/absent falls back to the most-visited airport */
+  homeAirport?: string | null;
   createdAt: string;
   updatedAt: string;
 }

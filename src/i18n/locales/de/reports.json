@@ -73,6 +73,8 @@
     "airportsVisited": "Besuchte Flugplätze",
     "countriesVisited": "Besuchte Länder",
     "homeBase": "Heimatflugplatz",
+    "homeBaseSetting": "In den Einstellungen festgelegt",
+    "homeBaseMostVisited": "Meistbesucht",
     "ifrTime": "IFR-Zeit",
     "ofTotal": "{{pct}} % der Gesamtzeit",
     "approaches": "Anflüge",

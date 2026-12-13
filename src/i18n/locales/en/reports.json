@@ -73,6 +73,8 @@
     "airportsVisited": "Airports visited",
     "countriesVisited": "Countries visited",
     "homeBase": "Home base",
+    "homeBaseSetting": "Set in settings",
+    "homeBaseMostVisited": "Most visited",
     "ifrTime": "IFR time",
     "ofTotal": "{{pct}}% of total time",
     "approaches": "Approaches",

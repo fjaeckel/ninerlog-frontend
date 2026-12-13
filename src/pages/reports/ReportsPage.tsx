@@ -28,6 +28,7 @@ import {
   type AnalyticsFlightRef,
   type AnalyticsGroupRow,
   type AnalyticsPersonRow,
+  type AnalyticsRecords,
   type AnalyticsRouteRow,
   type FlightAnalytics,
 } from '../../hooks/useAnalytics';
@@ -509,7 +510,7 @@ export default function ReportsPage() {
                 <StatTile
                   label={t('kpi.homeBase')}
                   value={records.homeBase ?? '—'}
-                  detail={data.byAirport[0]?.name ?? undefined}
+                  detail={homeBaseDetail(records, data.byAirport[0]?.name, t)}
                   icon={<Navigation className="w-4 h-4" />}
                   accent="amber"
                 />
@@ -807,6 +808,17 @@ type Translate = {
   (key: string): string;
   (key: string, opts: Record<string, unknown>): string;
 };
+
+/** Home base tile detail: the airport name and whether it was set or inferred. */
+function homeBaseDetail(records: AnalyticsRecords, mostVisitedName: string | null | undefined, t: Translate) {
+  if (!records.homeBase) return undefined;
+  const fromSetting = records.homeBaseSource === 'setting';
+  const name = records.homeBaseName ?? (fromSetting ? null : mostVisitedName) ?? null;
+  const source = records.homeBaseSource
+    ? t(fromSetting ? 'kpi.homeBaseSetting' : 'kpi.homeBaseMostVisited')
+    : null;
+  return [name, source].filter(Boolean).join(' · ') || undefined;
+}
 
 function pct(value: number, total: number) {
   return total > 0 ? Math.round((value / total) * 100) : 0;

@@ -15,6 +15,21 @@
     "decimal": "Dezimalstunden",
     "decimalExample": "1,5h"
   },
+  "homeAirport": {
+    "title": "Heimatflugplatz",
+    "description": "Dein Heimatflugplatz auf der Berichtsseite und der Bezugspunkt für den am weitesten entfernten Flugplatz. Leer lassen, um den Flugplatz mit den meisten erfassten Flügen zu verwenden.",
+    "label": "Flugplatz",
+    "placeholder": "ICAO-Code oder Flugplatzname",
+    "save": "Speichern",
+    "clear": "Zurücksetzen",
+    "automatic": "Nicht festgelegt — der meistbesuchte Flugplatz im Flugbuch wird verwendet.",
+    "current": "Heimatflugplatz: {{code}} — {{name}}",
+    "currentCode": "Heimatflugplatz: {{code}}",
+    "saved": "Heimatflugplatz gespeichert.",
+    "cleared": "Heimatflugplatz zurückgesetzt — der meistbesuchte Flugplatz wird wieder verwendet.",
+    "unknown": "Dieser Flugplatzcode ist nicht in der Flugplatzdatenbank.",
+    "failed": "Heimatflugplatz konnte nicht gespeichert werden."
+  },
   "recency": {
     "title": "90-Tage-Recency",
     "description": "Informative Indikatoren: 3 Starts und Landungen als steuernder Pilot (pilot flying) in den letzten 90 Tagen, angelehnt an EASA FCL.060(b). Sichtbar auf den Luftfahrzeugkarten, der Übersicht und der Recency-Seite.",

@@ -189,6 +189,8 @@ const mockAnalytics: FlightAnalytics = {
     farthestAirport: { icao: 'LSZH', name: 'Zurich', country: 'CH', latitude: 47.46, longitude: 8.55, departures: 0, arrivals: 3, flights: 3 },
     farthestAirportNm: 41,
     homeBase: 'EDNY',
+    homeBaseName: 'Friedrichshafen',
+    homeBaseSource: 'mostVisited',
   },
 };
 
@@ -257,6 +259,24 @@ describe('ReportsPage', () => {
     expect(screen.getByText('11 day / 1 night')).toBeInTheDocument();
     expect(screen.getByText('8 days ago')).toBeInTheDocument();
     expect(screen.getByText('in 2 countries')).toBeInTheDocument();
+  });
+
+  it('labels an inferred home base as most visited', () => {
+    mockUseAnalytics();
+    renderWithProviders(<ReportsPage />);
+    expect(screen.getByText('Friedrichshafen · Most visited')).toBeInTheDocument();
+  });
+
+  it('labels a home base from the setting', () => {
+    mockUseAnalytics({
+      data: {
+        ...mockAnalytics,
+        records: { ...mockAnalytics.records, homeBase: 'LSZH', homeBaseName: 'Zurich', homeBaseSource: 'setting' },
+      },
+    } as any);
+    renderWithProviders(<ReportsPage />);
+    const detail = screen.getByText('Zurich · Set in settings');
+    expect(within(detail.parentElement as HTMLElement).getByText('LSZH')).toBeInTheDocument();
   });
 
   it('renders aircraft, airport and approach breakdowns', () => {
