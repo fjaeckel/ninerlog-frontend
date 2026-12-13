@@ -112,7 +112,7 @@
     "overlapNote": "Categories overlap — solo time is also PIC time, and night and IFR time can fall in any role.",
     "baselineNote": "Carried-forward hours count toward the totals only — the breakdowns by year, aircraft and airport cover logged flights.",
     "roleByYear": "Role split by year",
-    "roleByYearHint": "Recorded PIC, dual received and SIC by year. Independently entered credits may overlap.",
+    "roleByYearHint": "PIC, dual received and SIC by year. With entered credits they can be less than your flight time; PIC and dual received overlap only on flights logged as PIC while receiving instruction.",
     "instructors": "Instructors",
     "instructorsHint": "Dual instruction received, by instructor.",
     "crew": "Crew",

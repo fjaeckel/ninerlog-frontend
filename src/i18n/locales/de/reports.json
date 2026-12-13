@@ -112,7 +112,7 @@
     "overlapNote": "Die Kategorien überschneiden sich — Solozeit ist auch PIC-Zeit, Nacht- und IFR-Zeit können in jeder Funktion anfallen.",
     "baselineNote": "Der Übertrag zählt nur zu den Gesamtsummen — die Auswertungen nach Jahr, Muster und Flugplatz zeigen nur erfasste Flüge.",
     "roleByYear": "Funktion nach Jahr",
-    "roleByYearHint": "PIC, Doppelsteuer und SIC ergeben zusammen die Flugzeit des Jahres.",
+    "roleByYearHint": "PIC, Doppelsteuer und SIC pro Jahr. Mit erfassten Anrechnungen können sie unter der Flugzeit liegen; PIC und Doppelsteuer überschneiden sich nur bei Flügen als PIC während der Schulung.",
     "instructors": "Fluglehrer",
     "instructorsHint": "Erhaltene Schulung, nach Fluglehrer.",
     "crew": "Besatzung",
