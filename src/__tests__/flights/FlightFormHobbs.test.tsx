@@ -91,12 +91,12 @@ describe('decimal logbook entry', () => {
     change(/aircraft registration/i, 'N12345');
     change(/^departure/i, 'KORD'); change(/^arrival/i, 'KORD');
   };
-  it('saves 1.5 flight, .4 dual, .5 simulated instrument and 1.1 PIC', async () => {
+  it('saves 1.5 flight, .4 dual, 30 minutes simulated instrument and 1.1 PIC', async () => {
     renderForm(); fillRequired();
     change(/^total flight time/i, '1.5'); change(/^pic(?: time)?$/i, '1.1');
     change(/^dual received$/i, '.4');
     fireEvent.click(screen.getByRole('button', { name: 'Instrument / IFR' }));
-    change(/^simulated instrument/i, '.5');
+    change(/^simulated instrument/i, '30');
     submit();
     await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
     expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ flightTimeMethod:'manual', manualTotalTime:90, overridePicTime:66, overrideDualTime:24, simulatedInstrumentTime:30 });
@@ -212,9 +212,9 @@ describe('source authority refinements', () => {
     fireEvent.change(screen.getByPlaceholderText(/^type \(e\.g\./i), { target: { value: '172S' } });
     change(/^departure/i, 'KBEC'); change(/^arrival/i, 'KBEC');
     change(/^total flight time/i, '1.5'); change(/^pic(?: time)?$/i, '0'); change(/^dual received$/i, '1.5');
-    change(/^night time/i, '0.0');
+    change(/^night time/i, '0');
     fireEvent.click(screen.getByRole('button', { name: 'Instrument / IFR' }));
-    change(/^simulated instrument/i, '1.1'); change(/^actual instrument/i, '0.0');
+    change(/^simulated instrument/i, '66'); change(/^actual instrument/i, '0');
     submit();
     await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
     expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ aircraftReg: 'N5156CH', aircraftType: '172S', manualTotalTime: 90, overridePicTime: 0, overrideDualTime: 90, nightTime: 0, actualInstrumentTime: 0, simulatedInstrumentTime: 66 });

@@ -189,7 +189,8 @@ describe('guard: block pilots without Hobbs or entered data', () => {
   it('A2: editing a block flight shows its total and sends no time source fields', async () => {
     vi.spyOn(flights, 'useFlight').mockReturnValue({ data: blockFlight } as never);
     renderForm('f1');
-    expect(await screen.findByText(/Total Block Time:/)).toHaveTextContent('1h 18m');
+    expect((await screen.findByText('Total Block Time')).parentElement).toHaveTextContent('1h 18m');
+    expect(screen.getByText('Auto-Calculated Values')).toBeInTheDocument();
     expect(screen.queryByLabelText(/flight time tracking method/i)).not.toBeInTheDocument();
     change(/^remarks/i, 'Changed'); submit();
     await waitFor(() => expect(update.mutateAsync).toHaveBeenCalledOnce());
@@ -203,5 +204,37 @@ describe('guard: block pilots without Hobbs or entered data', () => {
     vi.spyOn(flights, 'useFlight').mockReturnValue({ data: { ...blockFlight, picTime: 60, picTimeOverride: true } } as never);
     renderForm('f1');
     expect(await screen.findByLabelText(/^pic(?: time)?$/i)).toHaveValue(60);
+  });
+});
+
+describe('existing duration fields keep minute entry under the decimal display preference', () => {
+  beforeEach(() => useAuthStore.getState().updateUser({ defaultFlightTimeMethod: 'block', timeDisplayFormat: 'decimal' }));
+  const setById = (id: string, value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } });
+
+  it.each([
+    'nightTime', 'crossCountryTime', 'multiPilotTime', 'ifrTime', 'actualInstrumentTime', 'simulatedInstrumentTime',
+    'groundTrainingTime', 'simulatedFlightTime', 'picusTime', 'spicTime', 'examinerTime', 'reliefTime',
+  ])('T1: "90" in %s is sent as 90 minutes, as on main', async (field) => {
+    renderForm(); fillRoute();
+    setById('offBlockTime', '08:00'); fireEvent.blur(document.getElementById('offBlockTime')!);
+    setById('onBlockTime', '09:30'); fireEvent.blur(document.getElementById('onBlockTime')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Instrument / IFR' }));
+    fireEvent.click(screen.getByRole('button', { name: /training & currency/i }));
+    const input = document.getElementById(field) as HTMLInputElement;
+    expect(input.type).toBe('number');
+    setById(field, '90');
+    submit();
+    await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
+    expect(create.mutateAsync.mock.calls[0][0][field]).toBe(90);
+  });
+
+  it('T1: "90" as simulator session time is sent as 90 minutes, as on main', async () => {
+    renderForm();
+    fireEvent.click(screen.getByRole('radio', { name: /simulator session/i }));
+    change(/aircraft type/i, 'C172'); change(/fstd.*type|device type/i, 'FNPT II');
+    setById('sessionTime', '90');
+    submit();
+    await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
+    expect(create.mutateAsync.mock.calls[0][0].simulatedFlightTime).toBe(90);
   });
 });

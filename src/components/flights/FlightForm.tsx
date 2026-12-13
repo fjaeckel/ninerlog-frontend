@@ -465,7 +465,16 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
     return {};
   };
 
+  const isCreditField = (field: OverrideTimeField) => field === 'picTime' || field === 'dualTime';
+
   const overrideTimeHelper = (field: OverrideTimeField, autoHint: string) => {
+    if (!isCreditField(field)) {
+      if (watch(field) !== undefined) return t('form.minutesEntered');
+      if (isEditing && existingFlight && !existingFlight[`${field}Override`]) {
+        return t('form.minutesAutoValue', { value: formatDuration(existingFlight[field] ?? 0, fmt) });
+      }
+      return autoHint;
+    }
     if (watch(field) !== undefined) return t(fmt === 'decimal' ? 'durationEntry.hoursEntered' : 'form.minutesEntered');
     if (isEditing && existingFlight && !existingFlight[`${field}Override`]) {
       return t('timeSource.savedValue', { value: formatDuration(existingFlight[field] ?? 0, fmt, decimalSeparator) });
@@ -476,12 +485,24 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   const overrideTimeInput = (field: OverrideTimeField, label: string, autoHint: string) => (
     <div>
       <label htmlFor={field} className="form-label">{label}</label>
-      <Controller name={field} control={control} render={({ field: input }) => (
-        <DurationInput id={field} value={input.value} onChange={input.onChange}
-          onEmpty={() => input.onChange(undefined)} onBlur={input.onBlur} inputRef={input.ref}
-          entryFormat={fmt} decimalSeparator={decimalSeparator} invalid={!!errors[field]}
-          placeholder={t('form.autoPlaceholder')} className={cn('input', errors[field] && 'input-error')} />
-      )} />
+      {isCreditField(field) ? (
+        <Controller name={field} control={control} render={({ field: input }) => (
+          <DurationInput id={field} value={input.value} onChange={input.onChange}
+            onEmpty={() => input.onChange(undefined)} onBlur={input.onBlur} inputRef={input.ref}
+            entryFormat={fmt} decimalSeparator={decimalSeparator} invalid={!!errors[field]}
+            placeholder={t('form.autoPlaceholder')} className={cn('input', errors[field] && 'input-error')} />
+        )} />
+      ) : (
+        <input
+          {...register(field, { setValueAs: (v: string) => (v === '' ? undefined : Number(v)) })}
+          type="number"
+          id={field}
+          min="0"
+          step="1"
+          className={cn('input', errors[field] && 'input-error')}
+          placeholder={t('form.autoPlaceholder')}
+        />
+      )}
       {overrideError(field)}
       <p className="form-helper flex flex-wrap items-baseline justify-between gap-x-2">
         <span>{overrideTimeHelper(field, autoHint)}</span>
@@ -819,7 +840,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       {/* Basic Info */}
       <fieldset>
         <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('sections.basic')}</legend>
-        <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0 [&_.form-label]:min-h-10 sm:[&_.form-label]:min-h-0">
+        <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
           <div>
             <label htmlFor="date" className="form-label">
               {t('fields.date')} <span className="text-red-500">*</span>
@@ -983,28 +1004,26 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
               <label htmlFor="sessionTime" className="form-label">
                 {t('fields.simulatedFlightTime')} <span className="text-red-500">*</span>
               </label>
-              <Controller name="simulatedFlightTime" control={control} render={({ field }) => (
-                <DurationInput id="sessionTime" value={field.value} onChange={field.onChange}
-                  onBlur={field.onBlur} inputRef={field.ref} entryFormat={fmt} decimalSeparator={decimalSeparator}
-                  invalid={!!errors.simulatedFlightTime} />
-              )} />
+              <input
+                {...register('simulatedFlightTime', { valueAsNumber: true })}
+                type="number"
+                id="sessionTime"
+                step="1"
+                min="0"
+                className="input"
+              />
               {errors.simulatedFlightTime && (
                 <p className="form-error">{errors.simulatedFlightTime.message}</p>
               )}
-              <p className="form-helper">{t(fmt === 'decimal' ? 'durationEntry.minutesFtd' : 'form.minutesFtd')}</p>
+              <p className="form-helper">{t('form.minutesFtd')}</p>
             </div>
           </div>
         </fieldset>
       )}
 
       {!isSim && !timeSourceShown && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          {isEditing && existingFlight && (
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-              {t('detail.totalBlockTime')}: <span className="font-mono tabular-nums">{formatDuration(existingFlight.totalTime, fmt, decimalSeparator)}</span>
-            </p>
-          )}
-          <button type="button" className="link text-sm min-h-11 ml-auto" aria-expanded={false} onClick={() => setTimeSourceOpened(true)}>
+        <div className="flex justify-end">
+          <button type="button" className="link text-sm min-h-11" aria-expanded={false} onClick={() => setTimeSourceOpened(true)}>
             {t('timeSource.showOptions')}
           </button>
         </div>
@@ -1321,8 +1340,8 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       <fieldset>
         <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('form.nightAndCrossCountry')}</legend>
         <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
-          {overrideTimeInput('nightTime', t('fields.nightTime'), t(fmt === 'decimal' ? 'durationEntry.autoNight' : 'form.minutesAutoNight'))}
-          {overrideTimeInput('crossCountryTime', t('fields.crossCountryTime'), t(fmt === 'decimal' ? 'durationEntry.autoCrossCountry' : 'form.minutesAutoCrossCountry'))}
+          {overrideTimeInput('nightTime', t('fields.nightTime'), t('form.minutesAutoNight'))}
+          {overrideTimeInput('crossCountryTime', t('fields.crossCountryTime'), t('form.minutesAutoCrossCountry'))}
         </div>
       </fieldset>
       )}
@@ -1386,11 +1405,74 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       {!isSim && timeSourceShown && (
         <fieldset>
           <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('sections.pilotTime')}</legend>
-          <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0 [&_.form-label]:min-h-10 sm:[&_.form-label]:min-h-0">
+          <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
             {overrideTimeInput('picTime', t('fields.picTime'), t('durationEntry.autoCredit'))}
             {overrideTimeInput('dualTime', t('fields.dualTime'), t('durationEntry.autoCredit'))}
           </div>
           <p className="form-helper mt-2">{t('durationEntry.creditHelp')}</p>
+        </fieldset>
+      )}
+
+      {/* Total block time (edit mode only) */}
+      {isEditing && existingFlight && !isSim && !timeSourceShown && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="form-label">
+              {t('detail.totalBlockTime')}
+            </label>
+            <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
+              {formatDuration(existingFlight.totalTime, fmt)}
+            </div>
+            <p className="form-helper">{t('form.computedFromBlockTimes')}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Auto-Calculated Values (edit mode) */}
+      {isEditing && existingFlight && !isSim && (
+        <fieldset>
+          <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('form.autoCalculatedValues')}</legend>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <label className="form-label">{t('form.allLandings')}</label>
+              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
+                {existingFlight.allLandings}
+              </div>
+            </div>
+            <div>
+              <label className="form-label">{t('fields.soloTime')}</label>
+              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
+                {formatDuration(existingFlight.soloTime, fmt)}
+              </div>
+            </div>
+            <div>
+              <label className="form-label">{t('fields.distance')}</label>
+              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
+                {existingFlight.distance.toFixed(1)} NM
+              </div>
+            </div>
+            <div>
+              <label className="form-label">{t('form.function')}</label>
+              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                {existingFlight.isPic && existingFlight.isDual ? 'PIC/Dual' : existingFlight.isPic ? 'PIC' : existingFlight.isDual ? 'Dual' : (existingFlight.sicTime || 0) > 0 ? 'SIC' : '—'}
+              </div>
+              <p className="form-helper">{t('form.autoFromCrew')}</p>
+            </div>
+            <div>
+              <label className="form-label">{t('fields.sicTime')}</label>
+              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
+                {formatDuration(existingFlight.sicTime || 0, fmt)}
+              </div>
+              <p className="form-helper">{t('form.autoFromCrew')}</p>
+            </div>
+            <div>
+              <label className="form-label">{t('detail.dualGiven')}</label>
+              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
+                {formatDuration(existingFlight.dualGivenTime || 0, fmt)}
+              </div>
+              <p className="form-helper">{t('form.autoFromInstructorRole')}</p>
+            </div>
+          </div>
         </fieldset>
       )}
 
@@ -1408,17 +1490,20 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         </button>
         {expandedSections.instrument && (
           <div id="instrument-fields">
-          <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0 [&_.form-label]:min-h-10 sm:[&_.form-label]:min-h-0">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {!isSim && (
             <div>
               <label htmlFor="ifrTime" className="form-label">{t('fields.ifrTime')}</label>
-              <Controller name="ifrTime" control={control} render={({ field }) => (
-                <DurationInput id="ifrTime" value={field.value} onChange={field.onChange}
-                  onBlur={field.onBlur} inputRef={field.ref} entryFormat={fmt} decimalSeparator={decimalSeparator}
-                  invalid={!!errors.ifrTime} />
-              )} />
+              <input
+                {...register('ifrTime', { valueAsNumber: true })}
+                type="number"
+                id="ifrTime"
+                step="1"
+                min="0"
+                className="input"
+              />
               <p className="form-helper flex flex-wrap items-baseline justify-between gap-x-2">
-                <span>{t(fmt === 'decimal' ? 'durationEntry.hours' : 'common:minutes')}</span>
+                <span>{t('common:minutes')}</span>
                 {blockTimeButton('ifrTime')}
               </p>
             </div>
@@ -1426,22 +1511,28 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             {!isSim && (
             <div>
               <label htmlFor="actualInstrumentTime" className="form-label">{t('fields.actualInstrumentTime')}</label>
-              <Controller name="actualInstrumentTime" control={control} render={({ field }) => (
-                <DurationInput id="actualInstrumentTime" value={field.value} onChange={field.onChange}
-                  onBlur={field.onBlur} inputRef={field.ref} entryFormat={fmt} decimalSeparator={decimalSeparator}
-                  invalid={!!errors.actualInstrumentTime} />
-              )} />
-              <p className="form-helper">{t(fmt === 'decimal' ? 'durationEntry.minutesImc' : 'form.minutesImc')}</p>
+              <input
+                {...register('actualInstrumentTime', { valueAsNumber: true })}
+                type="number"
+                id="actualInstrumentTime"
+                step="1"
+                min="0"
+                className="input"
+              />
+              <p className="form-helper">{t('form.minutesImc')}</p>
             </div>
             )}
             <div>
               <label htmlFor="simulatedInstrumentTime" className="form-label">{t('fields.simulatedInstrumentTime')}</label>
-              <Controller name="simulatedInstrumentTime" control={control} render={({ field }) => (
-                <DurationInput id="simulatedInstrumentTime" value={field.value} onChange={field.onChange}
-                  onBlur={field.onBlur} inputRef={field.ref} entryFormat={fmt} decimalSeparator={decimalSeparator}
-                  invalid={!!errors.simulatedInstrumentTime} />
-              )} />
-              <p className="form-helper">{t(fmt === 'decimal' ? 'durationEntry.minutesHood' : 'form.minutesHood')}</p>
+              <input
+                {...register('simulatedInstrumentTime', { valueAsNumber: true })}
+                type="number"
+                id="simulatedInstrumentTime"
+                step="1"
+                min="0"
+                className="input"
+              />
+              <p className="form-helper">{t('form.minutesHood')}</p>
             </div>
             <div>
               <label htmlFor="holds" className="form-label">{t('fields.holds')}</label>
@@ -1511,7 +1602,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             <p className="form-helper mt-2">{t('form.approachHelper')}</p>
           </div>
 
-          <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer mt-3">
+          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer mt-3">
             <input
               {...register('isIpc')}
               type="checkbox"
@@ -1523,54 +1614,6 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
           </div>
         )}
       </fieldset>
-
-      {/* Auto-Calculated Values (edit mode) */}
-      {isEditing && existingFlight && !isSim && (
-        <fieldset>
-          <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('timeSource.savedCalculations')}</legend>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div>
-              <label className="form-label">{t('form.allLandings')}</label>
-              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
-                {existingFlight.allLandings}
-              </div>
-            </div>
-            <div>
-              <label className="form-label">{t('fields.soloTime')}</label>
-              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
-                {formatDuration(existingFlight.soloTime, fmt, decimalSeparator)}
-              </div>
-            </div>
-            <div>
-              <label className="form-label">{t('fields.distance')}</label>
-              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
-                {existingFlight.distance.toFixed(1)} NM
-              </div>
-            </div>
-            <div>
-              <label className="form-label">{t('form.function')}</label>
-              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                {existingFlight.isPic && existingFlight.isDual ? 'PIC/Dual' : existingFlight.isPic ? 'PIC' : existingFlight.isDual ? 'Dual' : (existingFlight.sicTime || 0) > 0 ? 'SIC' : '—'}
-              </div>
-              <p className="form-helper">{t('form.autoFromCrew')}</p>
-            </div>
-            <div>
-              <label className="form-label">{t('fields.sicTime')}</label>
-              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
-                {formatDuration(existingFlight.sicTime || 0, fmt, decimalSeparator)}
-              </div>
-              <p className="form-helper">{t('form.autoFromCrew')}</p>
-            </div>
-            <div>
-              <label className="form-label">{t('detail.dualGiven')}</label>
-              <div className="input bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
-                {formatDuration(existingFlight.dualGivenTime || 0, fmt, decimalSeparator)}
-              </div>
-              <p className="form-helper">{t('form.autoFromInstructorRole')}</p>
-            </div>
-          </div>
-        </fieldset>
-      )}
 
       {/* Training & Currency Section (Collapsible) */}
       <fieldset>
@@ -1587,22 +1630,28 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div>
               <label htmlFor="groundTrainingTime" className="form-label">{t('fields.groundTrainingTime')}</label>
-              <Controller name="groundTrainingTime" control={control} render={({ field }) => (
-                <DurationInput id="groundTrainingTime" value={field.value} onChange={field.onChange}
-                  onBlur={field.onBlur} inputRef={field.ref} entryFormat={fmt} decimalSeparator={decimalSeparator}
-                  invalid={!!errors.groundTrainingTime} />
-              )} />
-              <p className="form-helper">{t(fmt === 'decimal' ? 'durationEntry.minutes' : 'form.minutes')}</p>
+              <input
+                {...register('groundTrainingTime', { valueAsNumber: true })}
+                type="number"
+                id="groundTrainingTime"
+                step="1"
+                min="0"
+                className="input"
+              />
+              <p className="form-helper">{t('form.minutes')}</p>
             </div>
             {!isSim && (
             <div>
               <label htmlFor="simulatedFlightTime" className="form-label">{t('fields.simulatedFlightTime')}</label>
-              <Controller name="simulatedFlightTime" control={control} render={({ field }) => (
-                <DurationInput id="simulatedFlightTime" value={field.value} onChange={field.onChange}
-                  onBlur={field.onBlur} inputRef={field.ref} entryFormat={fmt} decimalSeparator={decimalSeparator}
-                  invalid={!!errors.simulatedFlightTime} />
-              )} />
-              <p className="form-helper">{t(fmt === 'decimal' ? 'durationEntry.minutesFtd' : 'form.minutesFtd')}</p>
+              <input
+                {...register('simulatedFlightTime', { valueAsNumber: true })}
+                type="number"
+                id="simulatedFlightTime"
+                step="1"
+                min="0"
+                className="input"
+              />
+              <p className="form-helper">{t('form.minutesFtd')}</p>
             </div>
             )}
             {!isSim && overrideTimeInput(
@@ -1615,11 +1664,14 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             {!isSim && (
             <div>
               <label htmlFor="picusTime" className="form-label">{t('fields.picusTime')}</label>
-              <Controller name="picusTime" control={control} render={({ field }) => (
-                <DurationInput id="picusTime" value={field.value} onChange={field.onChange}
-                  onBlur={field.onBlur} inputRef={field.ref} entryFormat={fmt} decimalSeparator={decimalSeparator}
-                  invalid={!!errors.picusTime} />
-              )} />
+              <input
+                {...register('picusTime', { valueAsNumber: true })}
+                type="number"
+                id="picusTime"
+                step="1"
+                min="0"
+                className="input"
+              />
               <p className="form-helper flex flex-wrap items-baseline justify-between gap-x-2">
                 <span>{t('form.picusHelper')}</span>
                 {blockTimeButton('picusTime')}
@@ -1629,33 +1681,42 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             {!isSim && (
             <div>
               <label htmlFor="spicTime" className="form-label">{t('fields.spicTime')}</label>
-              <Controller name="spicTime" control={control} render={({ field }) => (
-                <DurationInput id="spicTime" value={field.value} onChange={field.onChange}
-                  onBlur={field.onBlur} inputRef={field.ref} entryFormat={fmt} decimalSeparator={decimalSeparator}
-                  invalid={!!errors.spicTime} />
-              )} />
+              <input
+                {...register('spicTime', { valueAsNumber: true })}
+                type="number"
+                id="spicTime"
+                step="1"
+                min="0"
+                className="input"
+              />
               <p className="form-helper">{t('form.spicHelper')}</p>
             </div>
             )}
             {!isSim && (
             <div>
               <label htmlFor="examinerTime" className="form-label">{t('fields.examinerTime')}</label>
-              <Controller name="examinerTime" control={control} render={({ field }) => (
-                <DurationInput id="examinerTime" value={field.value} onChange={field.onChange}
-                  onBlur={field.onBlur} inputRef={field.ref} entryFormat={fmt} decimalSeparator={decimalSeparator}
-                  invalid={!!errors.examinerTime} />
-              )} />
+              <input
+                {...register('examinerTime', { valueAsNumber: true })}
+                type="number"
+                id="examinerTime"
+                step="1"
+                min="0"
+                className="input"
+              />
               <p className="form-helper">{t('form.examinerHelper')}</p>
             </div>
             )}
             {!isSim && (
             <div>
               <label htmlFor="reliefTime" className="form-label">{t('fields.reliefTime')}</label>
-              <Controller name="reliefTime" control={control} render={({ field }) => (
-                <DurationInput id="reliefTime" value={field.value} onChange={field.onChange}
-                  onBlur={field.onBlur} inputRef={field.ref} entryFormat={fmt} decimalSeparator={decimalSeparator}
-                  invalid={!!errors.reliefTime} />
-              )} />
+              <input
+                {...register('reliefTime', { valueAsNumber: true })}
+                type="number"
+                id="reliefTime"
+                step="1"
+                min="0"
+                className="input"
+              />
               <p className="form-helper">{t('form.reliefHelper')}</p>
             </div>
             )}
@@ -1675,7 +1736,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             </div>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-4">
+          <div className="grid grid-cols-2 gap-4 mt-4">
             <label className="flex items-center gap-2 min-h-11 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
               <input
                 {...register('isFlightReview')}

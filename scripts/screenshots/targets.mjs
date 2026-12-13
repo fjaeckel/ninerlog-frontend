@@ -206,7 +206,7 @@ export const TARGETS = [
         await page.locator('#picTime').scrollIntoViewIfNeeded();
       } else if (view === 'instrument') {
         await page.getByRole('button', { name: /Instrument.*IFR/i }).click();
-        await page.locator('#simulatedInstrumentTime').fill('.5');
+        await page.locator('#simulatedInstrumentTime').fill('30');
         await page.locator('#actualInstrumentTime').scrollIntoViewIfNeeded();
       }
       await page.locator('#flightTimeMethod').focus();
@@ -329,7 +329,7 @@ export const TARGETS = [
       await page.locator('#picTime').fill('1.1');
       await page.locator('#dualTime').fill('1.5');
       await page.getByRole('button', { name: /Instrument.*IFR/i }).click();
-      await page.locator('#simulatedInstrumentTime').fill('.5');
+      await page.locator('#simulatedInstrumentTime').fill('30');
     },
   },
   {
