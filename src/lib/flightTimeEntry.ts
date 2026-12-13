@@ -20,3 +20,30 @@ export function formatFlightTimeEntry(minutes: number | undefined, format: TimeD
   if (separator === 'comma') text = text.replace('.', ',');
   return text;
 }
+
+/** Longest Hobbs or entered flight time the API accepts, in minutes. */
+export const MAX_SOURCE_MINUTES = 1440;
+
+export type CreditError = 'creditExceedsTotal' | 'creditsExceedTotal';
+
+/**
+ * Entered PIC and dual received credits the API rejects for a flight of
+ * `total` minutes: each above the total, or both positive and together above
+ * it on a flight not declared PIC while receiving instruction.
+ */
+export function enteredCreditErrors(
+  pic: number | undefined,
+  dual: number | undefined,
+  total: number | null,
+  picWhileDual: boolean,
+): Partial<Record<'picTime' | 'dualTime', CreditError>> {
+  if (total === null || !Number.isFinite(total)) return {};
+  const errors: Partial<Record<'picTime' | 'dualTime', CreditError>> = {};
+  if (pic !== undefined && pic > total) errors.picTime = 'creditExceedsTotal';
+  if (dual !== undefined && dual > total) errors.dualTime = 'creditExceedsTotal';
+  if (errors.picTime || errors.dualTime) return errors;
+  if (pic !== undefined && dual !== undefined && pic > 0 && dual > 0 && !picWhileDual && pic + dual > total) {
+    errors.dualTime = 'creditsExceedTotal';
+  }
+  return errors;
+}

@@ -454,16 +454,17 @@
     "invalid": "Enter a meter reading from 0 to 9999999.9 with at most one decimal place.",
     "order": "Hobbs End must be greater than Hobbs Start.",
     "optionalBlocks": "Total time uses the Hobbs difference. Block timestamps are optional and do not override it.",
-    "useTotalTime": "Use total flight time"
+    "useTotalTime": "Use total flight time",
+    "tooLong": "A Hobbs difference cannot exceed 24 hours."
   },
   "durationEntry": {
     "manual": "Entered flight time",
     "hours": "Hours (decimal)",
     "hoursEntered": "Entered hours",
     "invalid": "Enter decimal hours, for example 1.5 or .5.",
-    "required": "Enter a positive flight duration.",
+    "required": "Enter a positive flight duration of at most 24 hours.",
     "autoCredit": "Automatic from crew; enter a value to override.",
-    "creditHelp": "PIC and dual received are independent credits. Clear a field to return to automatic calculation.",
+    "creditHelp": "PIC and dual received are independent credits, each up to the total. Together they fit within the total unless you were PIC while receiving instruction. Clear a field to return to automatic calculation.",
     "minutesImc": "Hours in actual instrument conditions",
     "minutesHood": "Hours under the hood",
     "minutes": "Hours (decimal)",
@@ -474,7 +475,9 @@
     "minutesRelief": "Cruise relief (hours)",
     "autoValue": "Hours · auto: {{value}}",
     "autoNight": "Hours · auto from civil twilight",
-    "autoCrossCountry": "Hours · auto when departure ≠ arrival"
+    "autoCrossCountry": "Hours · auto when departure ≠ arrival",
+    "creditExceedsTotal": "Cannot exceed the total flight time ({{total}}).",
+    "creditsExceedTotal": "PIC and dual received together exceed the total flight time ({{total}}). They can share minutes only when you were PIC while receiving instruction."
   },
   "timeSource": {
     "overrideTotal": "Override total",
@@ -499,6 +502,20 @@
     "manualHelp": "Copy the total duration from your logbook. No meter readings or clock times are required.",
     "decimalHelp": "Duration fields use decimal hours: {{example}} = 1 hour 30 minutes. This also applies to PIC, dual received, instrument and night time.",
     "minutesHelp": "Duration fields use minutes. Hobbs meter readings always use decimal hours.",
-    "referenceReadings": "Retained Hobbs readings (reference)"
+    "referenceReadings": "Retained Hobbs readings (reference)",
+    "showOptions": "Hobbs, entered total or PIC/dual credits",
+    "sessionClearsSource": "Saving as a simulator session sets this entry to Block Time and removes its Hobbs readings, entered total and entered PIC/dual credits."
+  },
+  "serverErrors": {
+    "tooLong": "A Hobbs or entered flight time cannot exceed 24 hours.",
+    "manualTime": "Enter a positive entered flight time in whole minutes.",
+    "hobbsMethod": "Hobbs readings need the Hobbs method and cannot be kept on a simulator session.",
+    "manualMethod": "A simulator session cannot carry an entered flight time.",
+    "hobbsTotal": "The total flight time must match the Hobbs difference.",
+    "sessionTimeSource": "A simulator session cannot keep a Hobbs or entered flight time. Switch the flight to Block Time and remove the readings and entered total first.",
+    "clockTimePolicy": "Choose how to handle recorded night time and event splits before removing clock times.",
+    "totalConflict": "The total flight time conflicts with the entered total. Change only the entered total.",
+    "method": "Choose Block Time, Hobbs Time or Entered flight time.",
+    "invalidFlightTime": "The flight time could not be saved. Check the time source and durations."
   }
 }

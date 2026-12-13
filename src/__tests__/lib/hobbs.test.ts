@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatHobbsReading, hobbsMinutes, parseHobbsReading } from '../../lib/hobbs';
+import { formatHobbsReading, hobbsMinutes, parseHobbsReading, sessionTimeSourcePayload } from '../../lib/hobbs';
 
 describe('Hobbs readings', () => {
   it('H1: calculates exact integer minutes from the original meter readings', () => {
@@ -22,5 +22,24 @@ describe('Hobbs readings', () => {
     expect(hobbsMinutes('2', '2')).toBeNull();
     expect(hobbsMinutes('2', '1')).toBeNull();
     expect(hobbsMinutes('2', '')).toBeNull();
+  });
+});
+
+describe('sessionTimeSourcePayload', () => {
+  const block = { isSimulator: false, flightTimeMethod: 'block' as const };
+  it('adds nothing for a block flight without an entered total', () => {
+    expect(sessionTimeSourcePayload(block)).toEqual({});
+    expect(sessionTimeSourcePayload(undefined)).toEqual({});
+  });
+  it('resets a Hobbs flight to block with null readings and total', () => {
+    expect(sessionTimeSourcePayload({ ...block, flightTimeMethod: 'hobbs', hobbsStartTenths: 1, hobbsEndTenths: 2 }))
+      .toEqual({ flightTimeMethod: 'block', hobbsStartTenths: null, hobbsEndTenths: null, manualTotalTime: null });
+  });
+  it('clears an entered total and entered credits on a block flight', () => {
+    expect(sessionTimeSourcePayload({ ...block, manualTotalTime: 60, picTimeOverride: true, dualTimeOverride: true }))
+      .toMatchObject({ flightTimeMethod: 'block', manualTotalTime: null, overridePicTime: null, overrideDualTime: null });
+  });
+  it('adds nothing for an existing session', () => {
+    expect(sessionTimeSourcePayload({ isSimulator: true, flightTimeMethod: 'manual' })).toEqual({});
   });
 });
