@@ -184,6 +184,12 @@ export const aircraft = [
     notes: null, createdAt: iso('2024-02-01'), updatedAt: iso('2026-01-01'),
   },
   {
+    id: 'a8', userId: 'u1', registration: 'D-ELKE', type: 'C150', make: 'Cessna', model: '150M',
+    aircraftClass: 'SEP_LAND', isComplex: false, isHighPerformance: false, isTailwheel: false, isMultiPilot: false,
+    defaultDepartureIcao: null, defaultArrivalIcao: null, isActive: false,
+    notes: null, createdAt: iso('2024-02-01'), updatedAt: iso('2026-01-01'),
+  },
+  {
     id: 'a4', userId: 'u1', registration: 'D-5812', type: 'AS21', make: 'Schleicher', model: 'ASK 21',
     aircraftClass: 'GLIDER', isComplex: false, isHighPerformance: false, isTailwheel: false, isMultiPilot: false,
     defaultDepartureIcao: 'EDNY', defaultArrivalIcao: 'EDNY', isActive: true,

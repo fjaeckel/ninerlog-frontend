@@ -616,6 +616,34 @@ describe('FlightForm', () => {
     });
   });
 
+  it('lists the active fleet when the empty registration field is focused', async () => {
+    const user = userEvent.setup();
+    const base = {
+      userId: 'user-1', make: 'Cessna', model: '172', isComplex: false, isHighPerformance: false,
+      isTailwheel: false, notes: null, createdAt: '', updatedAt: '',
+    };
+    vi.spyOn(useAircraftHook, 'useAircraft').mockReturnValue({
+      data: [
+        { ...base, id: 'ac-1', registration: 'D-EACT', type: 'C172', isActive: true },
+        { ...base, id: 'ac-2', registration: 'D-EOLD', type: 'C150', isActive: false },
+      ],
+      isLoading: false, error: null,
+    } as unknown as ReturnType<typeof useAircraftHook.useAircraft>);
+
+    renderWithProviders(<FlightForm onClose={mockOnClose} />);
+
+    await user.click(screen.getByLabelText(/aircraft registration/i));
+
+    await waitFor(() => {
+      expect(screen.getByText('D-EACT')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('D-EOLD')).not.toBeInTheDocument();
+
+    await user.click(screen.getByText('D-EACT'));
+    expect(screen.getByLabelText(/aircraft registration/i)).toHaveValue('D-EACT');
+    expect(document.querySelector<HTMLInputElement>('input[name="aircraftType"]')?.value).toBe('C172');
+  });
+
   it('fills the type from the fleet entry registered on the flight date', async () => {
     const user = userEvent.setup();
     const base = {

@@ -4,6 +4,7 @@
   "aircraft": "Luftfahrzeug",
   "selectAircraft": "Luftfahrzeug wählen…",
   "addNewAircraft": "+ Neues Luftfahrzeug hinzufügen",
+  "inactiveAircraft": "Inaktive Luftfahrzeuge",
   "selectAircraftFirst": "Zum Starten ein Luftfahrzeug wählen",
   "quickAddTitle": "Neues Luftfahrzeug zur Flotte hinzufügen",
   "registrationPlaceholder": "Kennzeichen (z. B. D-EFGH)",

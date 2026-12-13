@@ -4,6 +4,7 @@
   "aircraft": "Aircraft",
   "selectAircraft": "Select aircraft…",
   "addNewAircraft": "+ Add new aircraft",
+  "inactiveAircraft": "Inactive aircraft",
   "selectAircraftFirst": "Select an aircraft to start",
   "quickAddTitle": "Add a new aircraft to your fleet",
   "registrationPlaceholder": "Registration (e.g. D-EFGH)",
