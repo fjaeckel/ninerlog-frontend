@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FolderOpen,
@@ -19,6 +20,8 @@ import SupportedLogbooks from './SupportedLogbooks';
 import RestoreBackup from './RestoreBackup';
 import { SummaryCard } from './SummaryCard';
 import { ImportPreviewTable } from './ImportPreviewTable';
+import { dateFormatOptions } from './dateFormats';
+import { needsUnitOptions } from './unitOptions';
 
 const CSV_ACCEPT = '.csv,.txt';
 
@@ -111,6 +114,7 @@ export default function ImportPage() {
   const [previewData, setPreviewData] = useState<ImportPreviewResponse | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unitOptionsOpen, setUnitOptionsOpen] = useState(false);
 
   const upload = useUploadImport();
   const preview = usePreviewImport();
@@ -136,6 +140,15 @@ export default function ImportPage() {
     return !mapping || mapping.targetField === 'ignore';
   }).length;
 
+  const unitOptionsNeeded = needsUnitOptions(mappings, uploadData?.suggestedMappings ?? []);
+  const [unitOptionsWereNeeded, setUnitOptionsWereNeeded] = useState(unitOptionsNeeded);
+  if (unitOptionsNeeded !== unitOptionsWereNeeded) {
+    setUnitOptionsWereNeeded(unitOptionsNeeded);
+    if (unitOptionsNeeded) setUnitOptionsOpen(true);
+  }
+  const totalTimeColumns = mappings.filter((m) => m.targetField === 'totalTime').map((m) => m.sourceColumn);
+  const duplicateTotalTime = totalTimeColumns.length > 1;
+
   const mapsSimulator = mappings.some((m) => m.targetField === 'simulatedFlightTime' || m.targetField === 'fstdType');
   const mapsAircraftAttributes = mappings.some((m) => AIRCRAFT_ATTRIBUTE_FIELDS.includes(m.targetField));
 
@@ -156,7 +169,7 @@ export default function ImportPage() {
   };
 
   const handlePreview = async () => {
-    if (!uploadData) return;
+    if (!uploadData || duplicateTotalTime) return;
     setError(null);
     try {
       const data = await preview.mutateAsync({
@@ -192,6 +205,7 @@ export default function ImportPage() {
     setPreviewData(null);
     setResult(null);
     setError(null);
+    setUnitOptionsOpen(false);
   };
 
   const handleSwitchMode = (next: Mode) => {
@@ -339,19 +353,40 @@ export default function ImportPage() {
               </div>
             )}
 
-            <p className="text-sm text-slate-500 mb-3">{t('durationUnits.help')}</p>
-            <button type="button" className="btn-secondary mb-4" onClick={() => setMappings((prev) => prev.map((m) => DURATION_FIELDS.has(m.targetField) ? { ...m, durationUnit: 'decimal_hours' } : m))}>{t('durationUnits.allDecimal')}</button>
+            <button
+              type="button"
+              aria-expanded={unitOptionsOpen}
+              aria-controls="import-unit-options"
+              onClick={() => setUnitOptionsOpen((open) => !open)}
+              className="mb-2 flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
+            >
+              <ChevronDown className={`h-4 w-4 transition-transform ${unitOptionsOpen ? '' : '-rotate-90'}`} aria-hidden="true" />
+              {t('durationUnits.disclosure')}
+            </button>
+            {unitOptionsOpen && (
+              <div id="import-unit-options" className="mb-4">
+                <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{t('durationUnits.help')}</p>
+                <button type="button" className="btn-secondary" onClick={() => setMappings((prev) => prev.map((m) => DURATION_FIELDS.has(m.targetField) ? { ...m, durationUnit: 'decimal_hours' } : m))}>{t('durationUnits.allDecimal')}</button>
+              </div>
+            )}
+
+            {duplicateTotalTime && (
+              <p role="alert" className="form-error mb-3">{t('durationUnits.duplicateTotal', { columns: totalTimeColumns.join(', ') })}</p>
+            )}
+
             <div className="space-y-2">
-              {uploadData.columns.map((col) => {
+              {uploadData.columns.map((col, index) => {
                 const mapping = mappings.find((m) => m.sourceColumn === col);
+                const duplicate = duplicateTotalTime && mapping?.targetField === 'totalTime';
                 return (
-                  <div key={col} className="flex flex-wrap items-center gap-3 py-2 border-b border-slate-100 dark:border-slate-700 last:border-0">
+                  <div key={col} className={`flex ${unitOptionsOpen ? 'flex-wrap ' : ''}items-center gap-3 py-2 border-b border-slate-100 dark:border-slate-700 last:border-0`}>
                     <span className="flex-1 text-sm font-medium text-slate-700 dark:text-slate-300 truncate" title={col}>
                       {col}
                     </span>
                     <ArrowRight className="w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
                     <select
                       aria-label={t('durationUnits.mapColumn', { column: col })}
+                      aria-invalid={duplicate || undefined}
                       value={mapping?.targetField || 'ignore'}
                       onChange={(e) => updateMapping(col, e.target.value)}
                       className="input text-sm w-48"
@@ -360,23 +395,22 @@ export default function ImportPage() {
                         <option key={f.value} value={f.value}>{t(f.labelKey)}</option>
                       ))}
                     </select>
-                    {mapping && DURATION_FIELDS.has(mapping.targetField) && <select
+                    {unitOptionsOpen && mapping && DURATION_FIELDS.has(mapping.targetField) && <select
                       aria-label={t('durationUnits.column', { column: col })} value={mapping.durationUnit ?? (mapping.durationFormat === 'decimal' ? 'decimal_hours' : mapping.durationFormat ?? 'auto')}
                       onChange={(e) => updateMappingOptions(col, { durationUnit: e.target.value as ImportColumnMapping['durationUnit'], durationFormat: 'auto' })} className="input text-sm w-48">
                       <option value="auto">{t('durationUnits.auto')}</option>
                       <option value="decimal_hours">{t('durationUnits.decimal')}</option>
                       <option value="minutes">{t('durationUnits.minutes')}</option>
                     </select>}
-                    {mapping?.targetField === 'date' && <select aria-label={t('durationUnits.dateColumn', { column: col })} value={mapping.dateFormat ?? ''}
-                      onChange={(e) => updateMappingOptions(col, { dateFormat: e.target.value })} className="input text-sm w-48">
-                      <option value="">{t('durationUnits.detectDate')}</option>
-                      {mapping.dateFormat && !['1/2/06', '1/2/2006', '2/1/2006', '2006-01-02'].includes(mapping.dateFormat) && <option value={mapping.dateFormat}>{mapping.dateFormat}</option>}
-                      <option value="1/2/06">MM/DD/YY (11/5/26)</option>
-                      <option value="1/2/2006">MM/DD/YYYY</option>
-                      <option value="2/1/2006">DD/MM/YYYY</option>
-                      <option value="2006-01-02">YYYY-MM-DD</option>
-                    </select>}
-                    {mapping?.targetField === 'totalTime' && <select aria-label={t('durationUnits.conflictColumn', { column: col })} value={mapping.totalTimePolicy ?? 'calculated'}
+                    {unitOptionsOpen && mapping?.targetField === 'date' && <div className="w-full sm:w-auto">
+                      <select aria-label={t('durationUnits.dateColumn', { column: col })} aria-describedby={`date-fallback-${index}`} value={mapping.dateFormat ?? ''}
+                        onChange={(e) => updateMappingOptions(col, { dateFormat: e.target.value })} className="input text-sm w-48">
+                        <option value="">{t('durationUnits.detectDate')}</option>
+                        {dateFormatOptions(mapping.dateFormat, t).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                      <p id={`date-fallback-${index}`} className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('durationUnits.dateFallback')}</p>
+                    </div>}
+                    {unitOptionsOpen && mapping?.targetField === 'totalTime' && <select aria-label={t('durationUnits.conflictColumn', { column: col })} value={mapping.totalTimePolicy ?? 'calculated'}
                       onChange={(e) => updateMappingOptions(col, { totalTimePolicy: e.target.value as ImportColumnMapping['totalTimePolicy'] })} className="input text-sm w-full sm:w-64">
                       <option value="calculated">{t('durationUnits.calculated')}</option>
                       <option value="review">{t('durationUnits.review')}</option>
@@ -416,7 +450,7 @@ export default function ImportPage() {
           )}
 
           <div className="flex gap-3">
-            <button onClick={handlePreview} disabled={preview.isPending} className="btn-primary flex-1">
+            <button onClick={handlePreview} disabled={preview.isPending || duplicateTotalTime} className="btn-primary flex-1">
               {preview.isPending ? t('validating') : t('validatePreview')}
             </button>
             <button onClick={handleReset} className="btn-secondary">{t('common:cancel')}</button>

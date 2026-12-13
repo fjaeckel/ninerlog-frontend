@@ -107,6 +107,21 @@ const ROSTER_UPLOAD = {
   },
 };
 
+const HOBBS_UPLOAD = {
+  status: 200,
+  body: {
+    ...ROSTER_UPLOAD.body,
+    uploadToken: 'imp_hobbs',
+    columns: [...ROSTER_CSV_COLUMNS, 'Hobbs Out', 'Hobbs In', 'Total'],
+    suggestedMappings: [
+      ...ROSTER_UPLOAD.body.suggestedMappings,
+      { sourceColumn: 'Hobbs Out', targetField: 'hobbsStart', durationFormat: 'auto' },
+      { sourceColumn: 'Hobbs In', targetField: 'hobbsEnd', durationFormat: 'auto' },
+      { sourceColumn: 'Total', targetField: 'totalTime', durationFormat: 'auto' },
+    ],
+  },
+};
+
 function uploadResponder(response) {
   return (method, path) => (method === 'POST' && path === '/imports/upload' ? response : undefined);
 }
@@ -347,6 +362,18 @@ export const TARGETS = [
     path: '/flights/f1',
     routes: { '/flights/f1': { ...flights[0], flightTimeMethod: 'hobbs', hobbsStartTenths: 15234, hobbsEndTenths: 15247, totalTime: 78, isPic: true, isDual: false, picTime: 78, soloTime: 78, crossCountryTime: 78 } },
     act: async (page) => { await page.getByText(/^(hobbs time|hobbs-zeit)$/i).waitFor(); },
+  },
+  {
+    name: 'flight-detail-hobbs-missing',
+    path: '/flights/f1',
+    routes: { '/flights/f1': { ...flights[0], flightTimeMethod: 'hobbs', hobbsStartTenths: 15234, hobbsEndTenths: null, manualTotalTime: 78, totalTime: 78, isPic: true, isDual: false, picTime: 78, soloTime: 78, crossCountryTime: 78 } },
+    act: async (page) => { await page.getByText(/^(hobbs time|hobbs-zeit)$/i).waitFor(); },
+  },
+  {
+    name: 'flight-detail-entered',
+    path: '/flights/f1',
+    routes: { '/flights/f1': { ...flights[0], flightTimeMethod: 'manual', manualTotalTime: 90, totalTime: 90, isPic: false, isDual: true, picTime: 0, picTimeOverride: true, dualTime: 90, dualTimeOverride: true, soloTime: 0, crossCountryTime: 90 } },
+    act: async (page) => { await page.getByText(/^(entered flight time|eingegebene flugzeit|flugzeit eingeben)$/i).waitFor(); },
   },
   { name: 'flight-detail', path: '/flights/f1' },
   {
@@ -752,6 +779,12 @@ export const TARGETS = [
     name: 'import-mapping',
     path: '/import',
     respond: uploadResponder(ROSTER_UPLOAD),
+    act: uploadRoster,
+  },
+  {
+    name: 'import-mapping-advanced',
+    path: '/import',
+    respond: uploadResponder(HOBBS_UPLOAD),
     act: uploadRoster,
   },
   importPreviewTarget('import-preview-errors'),

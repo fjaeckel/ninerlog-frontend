@@ -107,9 +107,9 @@
     "hobbsEnd": "Hobbs Ende",
     "manualTotalTime": "Eingegebene Gesamtzeit",
     "picTime": "Eingegebene PIC-Zeit",
-    "dualTime": "Eingegebene Zeit mit Lehrer",
+    "dualTime": "Eingegebene Doppelsteuerzeit",
     "picTimeOverride": "PIC manuell überschrieben",
-    "dualTimeOverride": "Schulungszeit manuell überschrieben"
+    "dualTimeOverride": "Doppelsteuer manuell überschrieben"
   },
   "uploadFailed": "Upload fehlgeschlagen",
   "previewFailed": "Vorschau fehlgeschlagen",
@@ -224,7 +224,7 @@
     "allDecimal": "Dezimalstunden für alle Zeitspalten",
     "mapColumn": "{{column}} zuordnen",
     "column": "Zeiteinheit für {{column}}",
-    "auto": "Bisherige automatische Einheiten",
+    "auto": "Automatische Einheiten",
     "decimal": "Dezimalstunden (1,5 = 90 Min.)",
     "minutes": "Ganze Minuten (90 = 90 Min.)",
     "dateColumn": "Datumsformat für {{column}}",
@@ -232,6 +232,15 @@
     "conflictColumn": "Abweichende Gesamtzeit für {{column}}",
     "review": "Zeilen ablehnen, deren Gesamtzeit von der berechneten abweicht",
     "recorded": "Gesamtzeit aus der Datei als erfasste Gesamtzeit behalten",
-    "calculated": "Berechnete Gesamtzeit verwenden (Standard)"
+    "calculated": "Berechnete Gesamtzeit verwenden (Standard)",
+    "dateFallback": "Zeilen, die nicht zu diesem Format passen, werden automatisch erkannt.",
+    "disclosure": "Einheiten, Datum und Gesamtzeiten",
+    "duplicateTotal": "Die Gesamtzeit kann nur einer Spalte zugeordnet werden. Wähle eine aus: {{columns}}."
+  },
+  "dateFormats": {
+    "custom": "Vom Format vorgeschlagenes Datumsformat",
+    "day": "T",
+    "month": "M",
+    "year": "J"
   }
 }
