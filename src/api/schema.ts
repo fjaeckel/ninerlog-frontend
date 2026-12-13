@@ -3383,6 +3383,11 @@ export interface components {
              */
             logbookTerms: "localized" | "english";
             /**
+             * @description Home airport the user set. Null when unset, in which case the most-visited airport in the logbook stands in for it.
+             * @example KPAO
+             */
+            homeAirport?: string | null;
+            /**
              * @description User's preferred decimal separator for number display. "comma" for European style (1,5), "dot" for US/UK style (1.5).
              * @default comma
              * @example comma
@@ -8287,14 +8292,25 @@ export interface components {
             farthestAirport?: components["schemas"]["AnalyticsAirportRow"];
             /**
              * Format: double
-             * @description Great-circle distance from the home base to the farthest visited airport.
+             * @description Great-circle distance from homeBase to the farthest visited airport, or from the most-visited airport when homeBase has no known position.
              */
             farthestAirportNm?: number;
             /**
-             * @description Most-visited airport, used as the reference point for farthestAirport.
+             * @description The user's homeAirport when set, otherwise the most-visited airport in the timeframe. Reference point for farthestAirport.
              * @example EDNY
              */
             homeBase?: string | null;
+            /**
+             * @description Name of homeBase. Null when the code does not resolve against the airport database.
+             * @example Friedrichshafen Airport
+             */
+            homeBaseName?: string | null;
+            /**
+             * @description Where homeBase comes from — "setting" for the user's homeAirport, "mostVisited" for the most-visited airport. Null when homeBase is null.
+             * @example mostVisited
+             * @enum {string|null}
+             */
+            homeBaseSource?: "setting" | "mostVisited" | "null" | null;
         };
         AnalyticsFlightRef: {
             /** Format: uuid */
@@ -8631,6 +8647,9 @@ export interface components {
              *     - `replace_would_drop_attachments` (409) — `mode=replace` found document
              *       files or signed flights
              *     - `backup_version_unsupported` (422) — the backup is from a newer major version
+             *
+             *     `PATCH /users/me` adds `unknown_airport` (400) — `homeAirport` is not in the
+             *     airport database.
              * @example email_not_verified
              */
             code?: string;
@@ -9991,6 +10010,11 @@ export interface operations {
                      * @enum {string}
                      */
                     logbookTerms?: "localized" | "english";
+                    /**
+                     * @description Home airport, as an airport code: ICAO, national (such as FAA "5M6") or IATA. Stored as the airport database's identifier. An empty string clears it, so the most-visited airport is used again; null is ignored like an absent field. Returns 400 with `code: unknown_airport` when the code is not in the airport database.
+                     * @example KPAO
+                     */
+                    homeAirport?: string;
                     /**
                      * @description Preferred decimal separator for number display
                      * @enum {string}

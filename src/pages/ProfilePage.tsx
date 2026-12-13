@@ -23,6 +23,7 @@ import { BaselineSection } from '../components/profile/BaselineSection';
 import { FlightColumnsSection } from '../components/profile/FlightColumnsSection';
 import { SessionsSection } from '../components/profile/SessionsSection';
 import { LogbookSection } from '../components/profile/LogbookSection';
+import { HomeAirportSection } from '../components/profile/HomeAirportSection';
 import { formatTimeOfDay } from '../lib/timeOfDay';
 
 /** A maintenance action's result: the translated line plus whether it succeeded. */
@@ -352,6 +353,8 @@ export default function ProfilePage() {
               </label>
             </div>
           </div>
+
+          <HomeAirportSection />
 
           <FlightColumnsSection />
         </div>

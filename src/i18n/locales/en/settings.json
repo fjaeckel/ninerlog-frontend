@@ -15,6 +15,22 @@
     "decimal": "Decimal Hours",
     "decimalExample": "1.5h"
   },
+  "homeAirport": {
+    "title": "Home Airport",
+    "description": "Your home base on the Reports page, and the point the farthest airport is measured from. Leave it empty to use the airport you have logged the most flights at.",
+    "label": "Airport",
+    "placeholder": "Airport code or name",
+    "save": "Save",
+    "clear": "Clear",
+    "automatic": "Not set — the most-visited airport in your logbook is used.",
+    "current": "Home base: {{code}} — {{name}}",
+    "currentCode": "Home base: {{code}}",
+    "saved": "Home airport saved.",
+    "cleared": "Home airport cleared — the most-visited airport is used again.",
+    "unknown": "That airport isn't in the airport database. Pick one from the list, or enter its ICAO, IATA or national code.",
+    "pickFromList": "Pick an airport from the list, or enter its code.",
+    "failed": "Could not save the home airport."
+  },
   "recency": {
     "title": "90-Day Recency Indicators",
     "description": "Informational indicators showing 3 takeoffs and landings as pilot flying in the preceding 90 days, styled after EASA FCL.060(b). Shown on aircraft cards, the dashboard, and the currency page.",

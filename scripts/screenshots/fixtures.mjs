@@ -729,7 +729,7 @@ export const analytics = {
     busiestYear: 2025, busiestYearMinutes: 2600,
     longestStreakMonths: 9, currentStreakMonths: 5, activeMonths: 26, daysSinceLastFlight: 2,
     farthestAirport: { icao: 'LOWI', name: 'Innsbruck', country: 'AT', latitude: 47.260, longitude: 11.344, departures: 5, arrivals: 6, flights: 11 },
-    farthestAirportNm: 310, homeBase: 'EDDF',
+    farthestAirportNm: 310, homeBase: 'EDDF', homeBaseName: 'Frankfurt am Main', homeBaseSource: 'mostVisited',
   },
 };
 

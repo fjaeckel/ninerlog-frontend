@@ -54,6 +54,23 @@ export const useUpdateProfile = () => {
   });
 };
 
+/** Sets or clears (empty string) the home airport; the Reports home base follows it. */
+export const useUpdateHomeAirport = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (homeAirport: string): Promise<User> => {
+      const { data, error } = await apiClient.PATCH('/users/me', { body: { homeAirport } });
+      if (error) throw error;
+      return data as User;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(['user', 'me'], data);
+      queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    },
+  });
+};
+
 // Change password
 export const useChangePassword = () => {
   return useMutation({

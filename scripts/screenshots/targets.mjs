@@ -15,7 +15,7 @@
  *
  * Add a target whenever you add a screen.
  */
-import { currency, flightRevisions, flights, licenses, logbookMode, logbookModeOff, logbookModeOffRequired } from './fixtures.mjs';
+import { analytics, currency, flightRevisions, flights, licenses, logbookMode, logbookModeOff, logbookModeOffRequired } from './fixtures.mjs';
 
 const signInfo = {
   status: 'pending', flightDate: '2026-08-12', aircraftReg: 'D-EABC', aircraftType: 'C172',
@@ -670,6 +670,23 @@ export const TARGETS = [
   { name: 'quicklog', path: '/quicklog' },
   { name: 'reports', path: '/reports' },
   {
+    name: 'reports-home-airport',
+    path: '/reports',
+    routes: {
+      '/reports/analytics': {
+        ...analytics,
+        records: {
+          ...analytics.records,
+          homeBase: 'EDMO',
+          homeBaseName: 'Oberpfaffenhofen',
+          homeBaseSource: 'setting',
+          farthestAirport: analytics.byAirport.find((a) => a.icao === 'EDDH'),
+          farthestAirportNm: 337,
+        },
+      },
+    },
+  },
+  {
     name: 'reports-custom',
     path: '/reports#custom',
     act: async (page) => {
@@ -749,6 +766,31 @@ export const TARGETS = [
   },
   { name: 'help', path: '/help' },
   { name: 'profile', path: '/profile' },
+  {
+    name: 'profile-home-airport',
+    path: '/profile',
+    user: { homeAirport: 'EDMO' },
+    routes: {
+      '/airports/EDMO': { icao: 'EDMO', name: 'Oberpfaffenhofen', latitude: 48.081, longitude: 11.283, elevation: 1947, country: 'DE' },
+    },
+  },
+  {
+    name: 'profile-home-airport-typed-name',
+    path: '/profile',
+    act: async (page) => {
+      await page.locator('#homeAirport').fill('Konz Konen');
+      await page.locator('#homeAirport').blur();
+      await page.waitForTimeout(400);
+    },
+  },
+  {
+    name: 'profile-home-airport-search',
+    path: '/profile',
+    act: async (page) => {
+      await page.locator('#homeAirport').fill('ko');
+      await page.waitForTimeout(800);
+    },
+  },
   {
     name: 'profile-columns-too-wide',
     path: '/profile',
