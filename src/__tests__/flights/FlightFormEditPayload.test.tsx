@@ -91,7 +91,7 @@ describe('FlightForm edit payload', () => {
     await openTraining(user);
 
     expect(screen.getByLabelText(/^multi-pilot time/i)).toHaveValue(null);
-    expect(screen.getByText(`Minutes · auto: ${formatDuration(100, 'hm')}`)).toBeInTheDocument();
+    expect(screen.getByText(`Saved automatic value: ${formatDuration(100, 'hm')}`)).toBeInTheDocument();
   });
 
   it('keeps sending an overridden multi-pilot time', async () => {
@@ -156,11 +156,15 @@ describe('FlightForm edit payload', () => {
       ],
     };
 
-    const openInstrument = (user: ReturnType<typeof userEvent.setup>) =>
-      user.click(screen.getByRole('button', { name: /instrument \/ ifr/i }));
-
     const removeButtons = () =>
       screen.getAllByRole('button').filter((b) => b.className.includes('text-red-400'));
+
+    const openInstrument = async (user: ReturnType<typeof userEvent.setup>) => {
+      if (removeButtons().length === 0) {
+        await user.click(screen.getByRole('button', { name: /instrument \/ ifr/i }));
+      }
+      expect(removeButtons().length).toBeGreaterThan(0);
+    };
 
     it('sends an empty list when every approach is removed', async () => {
       const user = userEvent.setup();
