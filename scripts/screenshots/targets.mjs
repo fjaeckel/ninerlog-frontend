@@ -224,6 +224,16 @@ export const TARGETS = [
     },
   },
   {
+    name: 'flights-modal-aircraft-picker',
+    path: '/flights',
+    act: async (page) => {
+      await page.getByRole('button', { name: /log flight|flug eintragen/i }).first().click();
+      await page.waitForTimeout(600);
+      await page.locator('#aircraftReg').focus();
+      await page.waitForTimeout(300);
+    },
+  },
+  {
     name: 'flights-modal-airport-search',
     path: '/flights',
     act: async (page) => {

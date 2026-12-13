@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createTestUser, injectAuth, seedAircraft, type AuthContext } from './helpers';
+import { apiCall, createTestUser, injectAuth, seedAircraft, type AuthContext } from './helpers';
 
 test.describe('QuickLog aircraft selection', () => {
   let auth: AuthContext;
@@ -23,6 +23,19 @@ test.describe('QuickLog aircraft selection', () => {
 
     await expect(select).toHaveValue('D-EXST');
     await expect(page.getByRole('button', { name: 'OFF BLOCK' })).toBeEnabled();
+  });
+
+  test('should fold inactive aircraft into their own group in the dropdown', async ({ page }) => {
+    await seedAircraft(page, auth.accessToken, { registration: 'D-EACV', type: 'C172' });
+    const inactive = await seedAircraft(page, auth.accessToken, { registration: 'D-EINA', type: 'C150' });
+    await apiCall(page, 'PATCH', `/aircraft/${inactive.id}`, { isActive: false }, auth.accessToken);
+    await page.goto('/quicklog');
+    await expect(page.getByRole('heading', { name: 'Quick Log' })).toBeVisible({ timeout: 15000 });
+
+    const select = page.locator('#quicklog-aircraft');
+    await expect(select.locator(':scope > option', { hasText: 'D-EACV' })).toHaveCount(1);
+    await expect(select.locator(':scope > option', { hasText: 'D-EINA' })).toHaveCount(0);
+    await expect(select.locator('optgroup[label="Inactive aircraft"] > option', { hasText: 'D-EINA' })).toHaveCount(1);
   });
 
   test('should quick-add a new aircraft via the dropdown "Add new aircraft" option', async ({ page }) => {

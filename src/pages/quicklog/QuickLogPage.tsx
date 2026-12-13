@@ -107,10 +107,12 @@ export default function QuickLogPage() {
     return () => clearInterval(timer);
   }, [openSession?.offBlockAt]);
 
-  // Fleet entries registered today
+  // Fleet entries registered today, split by active flag
   const todaysFleet = (aircraft ?? []).filter((a) => coversDate(a, todayUtc()));
+  const activeFleet = todaysFleet.filter((a) => a.isActive);
+  const inactiveFleet = todaysFleet.filter((a) => !a.isActive);
   // Single-plane pilots get their aircraft preselected without an extra tap
-  const effectiveReg = selectedReg || (todaysFleet.length === 1 ? todaysFleet[0].registration : '');
+  const effectiveReg = selectedReg || (activeFleet.length === 1 ? activeFleet[0].registration : '');
   const activeReg = openSession?.aircraftReg ?? effectiveReg;
 
   const handleAircraftSelect = (value: string) => {
@@ -271,11 +273,20 @@ export default function QuickLogPage() {
               className="input w-full"
             >
               <option value="">{t('quicklog:selectAircraft')}</option>
-              {todaysFleet.map((a) => (
+              {activeFleet.map((a) => (
                 <option key={a.id} value={a.registration}>
                   {a.registration} — {a.type}
                 </option>
               ))}
+              {inactiveFleet.length > 0 && (
+                <optgroup label={t('quicklog:inactiveAircraft')}>
+                  {inactiveFleet.map((a) => (
+                    <option key={a.id} value={a.registration}>
+                      {a.registration} — {a.type}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
               <option value={NEW_AIRCRAFT_OPTION}>{t('quicklog:addNewAircraft')}</option>
             </select>
 

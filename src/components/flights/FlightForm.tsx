@@ -299,15 +299,14 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
 
 
 
-  // Aircraft autocomplete: filter suggestions based on typed registration
+  // Aircraft picker: active fleet on the flight date, filtered by typed registration
   const watchedReg = watch('aircraftReg');
   const flightDay = watch('date') || todayUtc();
   const filteredAircraft = (aircraftList ?? []).filter(
     (ac) =>
       ac.isActive &&
       coversDate(ac, flightDay) &&
-      ac.registration.toUpperCase().includes((watchedReg || '').toUpperCase()) &&
-      (watchedReg || '').length > 0
+      ac.registration.toUpperCase().includes((watchedReg || '').toUpperCase())
   );
 
   // Prefill empty airfield fields from the aircraft's logging defaults
@@ -715,6 +714,16 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
               placeholder="D-EFGH"
               autoComplete="off"
               onFocus={() => setShowSuggestions(true)}
+              onBlur={(e) => {
+                register('aircraftReg').onBlur(e);
+                setShowSuggestions(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && showSuggestions) {
+                  e.stopPropagation();
+                  setShowSuggestions(false);
+                }
+              }}
               onChange={(e) => {
                 register('aircraftReg').onChange(e);
                 setShowSuggestions(true);
@@ -727,11 +736,13 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
             {/* Autocomplete suggestions dropdown */}
             {showSuggestions && filteredAircraft.length > 0 && (
               <div className="absolute z-20 top-full left-0 right-0 mt-1 max-h-40 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg">
-                {filteredAircraft.slice(0, 8).map((ac) => (
+                {filteredAircraft.map((ac) => (
                   <button
                     key={ac.id}
                     type="button"
                     className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors flex justify-between items-center"
+                    tabIndex={-1}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => selectAircraft(ac)}
                   >
                     <span className="font-medium text-slate-800 dark:text-slate-100">{ac.registration}</span>
