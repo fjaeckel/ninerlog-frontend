@@ -230,8 +230,8 @@
     "dateColumn": "Date format for {{column}}",
     "detectDate": "Detect date format",
     "conflictColumn": "Conflicting total policy for {{column}}",
-    "review": "Review conflicting totals (required by default)",
-    "recorded": "Keep supplied total as an entered override",
-    "calculated": "Use the calculated source total"
+    "review": "Reject rows whose total differs from the calculated time",
+    "recorded": "Keep the supplied total as an entered total",
+    "calculated": "Use the calculated total (default)"
   }
 }

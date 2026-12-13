@@ -133,6 +133,24 @@ describe('ImportPage', () => {
     for (const field of ['picTime', 'dualTime', 'simulatedInstrumentTime']) expect(mappings.find((m: { targetField: string }) => m.targetField === field).durationUnit).toBe('decimal_hours');
   });
 
+  it('H6: offers units for simulator time and lists the calculated total policy first as the default', async () => {
+    vi.spyOn(useImportHook, 'useUploadImport').mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue({
+      uploadToken: 'sim', format: 'CSV', columns: ['Total time', 'Sim'], previewRows: [],
+      totalRows: 1, suggestedMappings: [{ sourceColumn: 'Total time', targetField: 'totalTime' }, { sourceColumn: 'Sim', targetField: 'simulatedFlightTime' }],
+    }), isPending: false } as never);
+    renderWithProviders(<ImportPage />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'sim.csv', { type: 'text/csv' })] } });
+    await screen.findByText('Column Mapping');
+    expect(screen.getByLabelText('Duration units for Sim')).toHaveValue('auto');
+    fireEvent.click(screen.getByRole('button', { name: /decimal hours/i }));
+    expect(screen.getByLabelText('Duration units for Sim')).toHaveValue('decimal_hours');
+    const policy = screen.getByLabelText('Conflicting total policy for Total time') as HTMLSelectElement;
+    expect(policy).toHaveValue('calculated');
+    expect(policy.options[0]).toHaveTextContent('Use the calculated total (default)');
+    expect(screen.queryByText(/required by default/i)).not.toBeInTheDocument();
+  });
+
   it('preserves a suggested minutes format for generic CSV', async () => {
     vi.spyOn(useImportHook, 'useUploadImport').mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue({
       uploadToken: 'minutes', format: 'CSV', columns: ['Total time'], previewRows: [{ 'Total time': '90' }],

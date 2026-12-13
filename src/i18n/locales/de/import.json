@@ -230,8 +230,8 @@
     "dateColumn": "Datumsformat für {{column}}",
     "detectDate": "Datumsformat erkennen",
     "conflictColumn": "Abweichende Gesamtzeit für {{column}}",
-    "review": "Abweichende Gesamtzeiten prüfen (Standard)",
-    "recorded": "Datei-Gesamtzeit als manuellen Wert behalten",
-    "calculated": "Berechnete Gesamtzeit verwenden"
+    "review": "Zeilen ablehnen, deren Gesamtzeit von der berechneten abweicht",
+    "recorded": "Gesamtzeit aus der Datei als erfasste Gesamtzeit behalten",
+    "calculated": "Berechnete Gesamtzeit verwenden (Standard)"
   }
 }

@@ -97,7 +97,7 @@ const AIRCRAFT_ATTRIBUTE_FIELDS: readonly ImportField[] = [
   'aircraftIsTailwheel',
 ];
 
-const DURATION_FIELDS = new Set(['totalTime', 'manualTotalTime', 'picTime', 'dualTime', 'isDual', 'nightTime', 'crossCountryTime', 'ifrTime', 'actualInstrumentTime', 'simulatedInstrumentTime', 'dualGivenTime']);
+const DURATION_FIELDS = new Set(['totalTime', 'manualTotalTime', 'picTime', 'dualTime', 'isDual', 'nightTime', 'crossCountryTime', 'ifrTime', 'actualInstrumentTime', 'simulatedInstrumentTime', 'simulatedFlightTime', 'dualGivenTime']);
 
 type Step = 'upload' | 'mapping' | 'preview' | 'result';
 type Mode = 'csv' | 'json';
@@ -378,9 +378,9 @@ export default function ImportPage() {
                     </select>}
                     {mapping?.targetField === 'totalTime' && <select aria-label={t('durationUnits.conflictColumn', { column: col })} value={mapping.totalTimePolicy ?? 'calculated'}
                       onChange={(e) => updateMappingOptions(col, { totalTimePolicy: e.target.value as ImportColumnMapping['totalTimePolicy'] })} className="input text-sm w-full sm:w-64">
+                      <option value="calculated">{t('durationUnits.calculated')}</option>
                       <option value="review">{t('durationUnits.review')}</option>
                       <option value="recorded">{t('durationUnits.recorded')}</option>
-                      <option value="calculated">{t('durationUnits.calculated')}</option>
                     </select>}
                   </div>
                 );
