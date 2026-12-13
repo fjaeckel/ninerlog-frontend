@@ -70,3 +70,15 @@ describe('picWhileDualPayload', () => {
     expect(picWhileDualPayload(true, true, false)).toEqual({ isPic: true });
   });
 });
+
+describe('showPicWhileDual with an entered dual credit', () => {
+  it('shows with a positive dual credit whatever the crew or licence', () => {
+    expect(showPicWhileDual({ receivingInstruction: false, licences: easa, declared: false, dualCredit: true })).toBe(true);
+    expect(showPicWhileDual({ receivingInstruction: false, licences: [], declared: false, dualCredit: true })).toBe(true);
+  });
+
+  it('keeps the crew and licence rule without one', () => {
+    expect(showPicWhileDual({ receivingInstruction: false, licences: faa, declared: false, dualCredit: false })).toBe(false);
+    expect(showPicWhileDual({ receivingInstruction: true, licences: faa, declared: false, dualCredit: false })).toBe(true);
+  });
+});

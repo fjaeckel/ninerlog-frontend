@@ -67,6 +67,7 @@ test('decimal entry of the entered total and credits, minutes for instrument fie
   await expect(page.getByRole('alert')).not.toBeVisible();
   await page.locator('#picTime').fill('1.1');
   await page.locator('#dualTime').fill('1.5');
+  await expect(page.getByLabel(/i was pic/i)).toBeVisible();
   await page.getByRole('button', { name:'Instrument / IFR', exact:true }).click();
   await page.locator('#simulatedInstrumentTime').fill('30');
   await page.locator('button[type="submit"]').filter({hasText:'Log Flight'}).click();

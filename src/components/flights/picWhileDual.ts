@@ -1,4 +1,4 @@
-import type { CrewRole, License } from '../../types/api';
+import type { CrewRole, License } from '@/types/api';
 
 /** Crew roles that make the user's flight dual received. */
 const INSTRUCTING_ROLES: ReadonlySet<CrewRole> = new Set<CrewRole>(['Instructor', 'Examiner']);
@@ -20,14 +20,17 @@ export interface PicWhileDualVisibility {
   licences: ReadonlyArray<Pick<License, 'regulatoryAuthority'>> | undefined;
   /** The flight being edited is already logged as PIC and dual. */
   declared: boolean;
+  /** A positive dual received credit is entered on a flight that is not an FSTD session. */
+  dualCredit?: boolean;
 }
 
 /**
- * The "PIC while receiving instruction" toggle renders on a dual flight for an
- * FAA licence holder, for a flight already logged that way, and while the
- * licences are unknown.
+ * The "PIC while receiving instruction" toggle renders with a positive dual
+ * received credit, and on a dual flight for an FAA licence holder, for a
+ * flight already logged that way, or while the licences are unknown.
  */
-export function showPicWhileDual({ receivingInstruction, licences, declared }: PicWhileDualVisibility): boolean {
+export function showPicWhileDual({ receivingInstruction, licences, declared, dualCredit = false }: PicWhileDualVisibility): boolean {
+  if (dualCredit) return true;
   if (!receivingInstruction) return false;
   if (declared || licences === undefined) return true;
   return holdsFaaLicence(licences);

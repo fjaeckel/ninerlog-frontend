@@ -466,7 +466,15 @@
     "autoCredit": "Automatic from crew; enter a value to override.",
     "creditHelp": "PIC and dual received are independent credits, each up to the total. Together they fit within the total unless you were PIC while receiving instruction. Clear a field to return to automatic calculation.",
     "creditExceedsTotal": "Cannot exceed the total flight time ({{total}}).",
-    "creditsExceedTotal": "PIC and dual received together exceed the total flight time ({{total}}). They can share minutes only when you were PIC while receiving instruction."
+    "creditsExceedTotal": "PIC and dual received together exceed the total flight time ({{total}}).",
+    "blockTimesEqual": "Off-block and on-block are the same time. Enter the on-block time before entering PIC or dual received.",
+    "derivedDualExceedsTotal": "With an instructor or examiner on board, dual received is calculated as {{derived}}. Together with PIC that exceeds the total flight time ({{total}}). Enter dual received as well.",
+    "derivedPicExceedsTotal": "Without an instructor on board, PIC is calculated as {{derived}}. Together with dual received that exceeds the total flight time ({{total}}). Enter PIC as well.",
+    "functionTimeExceedsTotal": "PIC, dual received, PICUS, SPIC and relief time together exceed the total flight time ({{total}}).",
+    "picWhileDualHint": "If you were PIC while receiving instruction, tick “I was PIC” under Crew.",
+    "placeholder": "e.g. {{example}}",
+    "wholeMinutes": "Enter whole minutes, for example 90.",
+    "wholeNumber": "Enter a whole number."
   },
   "timeSource": {
     "overrideTotal": "Override total",

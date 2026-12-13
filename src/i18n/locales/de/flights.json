@@ -464,9 +464,17 @@
     "invalid": "Dezimalstunden eingeben, z. B. 1,5 oder ,5.",
     "required": "Eine positive Flugdauer von höchstens 24 Stunden eingeben.",
     "autoCredit": "Automatisch aus der Besatzung; zum Überschreiben einen Wert eingeben.",
-    "creditHelp": "PIC und Schulung mit Lehrer können unabhängig erfasst werden, jeweils bis zur Gesamtzeit. Zusammen passen sie in die Gesamtzeit, außer du warst während der Schulung PIC. Ein leeres Feld wird automatisch berechnet.",
+    "creditHelp": "PIC und Doppelsteuer können unabhängig erfasst werden, jeweils bis zur Gesamtzeit. Zusammen passen sie in die Gesamtzeit, außer du warst während der Doppelsteuer PIC. Ein leeres Feld wird automatisch berechnet.",
     "creditExceedsTotal": "Darf die Gesamtflugzeit ({{total}}) nicht überschreiten.",
-    "creditsExceedTotal": "PIC und Schulung mit Lehrer zusammen überschreiten die Gesamtflugzeit ({{total}}). Sie dürfen sich nur überschneiden, wenn du während der Schulung PIC warst."
+    "creditsExceedTotal": "PIC und Doppelsteuer zusammen überschreiten die Gesamtflugzeit ({{total}}).",
+    "blockTimesEqual": "Off-Block und On-Block sind gleich. Gib die On-Block-Zeit ein, bevor du PIC oder Doppelsteuer erfasst.",
+    "derivedDualExceedsTotal": "Mit Lehrer oder Prüfer an Bord wird Doppelsteuer als {{derived}} berechnet. Zusammen mit PIC überschreitet das die Gesamtflugzeit ({{total}}). Gib auch Doppelsteuer ein.",
+    "derivedPicExceedsTotal": "Ohne Lehrer an Bord wird PIC als {{derived}} berechnet. Zusammen mit Doppelsteuer überschreitet das die Gesamtflugzeit ({{total}}). Gib auch PIC ein.",
+    "functionTimeExceedsTotal": "PIC-, Doppelsteuer-, PICUS-, SPIC- und Cruise-Relief-Zeit überschreiten zusammen die Gesamtflugzeit ({{total}}).",
+    "picWhileDualHint": "Wenn du während der Doppelsteuer PIC warst, setze unter Besatzung „Ich war PIC“.",
+    "placeholder": "z. B. {{example}}",
+    "wholeMinutes": "Ganze Minuten eingeben, z. B. 90.",
+    "wholeNumber": "Eine ganze Zahl eingeben."
   },
   "timeSource": {
     "overrideTotal": "Gesamtzeit überschreiben",
@@ -489,11 +497,11 @@
     "blockHelp": "Die Gesamtflugzeit wird aus Off-Block- und On-Block-Uhrzeiten berechnet.",
     "hobbsHelp": "Zählerstände vor und nach dem Flug eingeben. Ihre Differenz ergibt die Gesamtzeit; Uhrzeiten sind optional.",
     "manualHelp": "Die Gesamtdauer aus dem Flugbuch übernehmen. Zählerstände und Uhrzeiten sind nicht erforderlich.",
-    "decimalHelp": "Erfasste Gesamtzeit sowie PIC-/Schulungszeit werden in Dezimalstunden eingegeben: {{example}} = 1 Stunde 30 Minuten. Andere Dauern bleiben in Minuten. Hobbs-Zählerstände sind immer Dezimalstunden.",
+    "decimalHelp": "Erfasste Gesamtzeit sowie PIC- und Doppelsteuerzeit werden in Dezimalstunden eingegeben: {{example}} = 1 Stunde 30 Minuten. Andere Dauern bleiben in Minuten. Hobbs-Zählerstände sind immer Dezimalstunden.",
     "minutesHelp": "Dauerfelder verwenden Minuten. Hobbs-Zählerstände verwenden immer Dezimalstunden.",
     "referenceReadings": "Aufbewahrte Hobbs-Zählerstände (Referenz)",
-    "showOptions": "Hobbs, erfasste Gesamtzeit oder PIC-/Schulungszeit",
-    "sessionClearsSource": "Beim Speichern als Simulatorsitzung wird der Eintrag auf Blockzeit gestellt; Hobbs-Zählerstände, erfasste Gesamtzeit und erfasste PIC-/Schulungszeit werden entfernt."
+    "showOptions": "Hobbs, erfasste Gesamtzeit oder PIC-/Doppelsteuerzeit",
+    "sessionClearsSource": "Beim Speichern als Simulatorsitzung wird der Eintrag auf Blockzeit gestellt; Hobbs-Zählerstände, erfasste Gesamtzeit und erfasste PIC- und Doppelsteuerzeit werden entfernt."
   },
   "serverErrors": {
     "tooLong": "Eine Hobbs- oder erfasste Flugzeit darf höchstens 24 Stunden betragen.",
