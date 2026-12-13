@@ -513,6 +513,8 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
     declared: Boolean(loadedPicWhileDual),
   });
 
+  const hadApproaches = isEditing && (existingFlight?.approaches?.length ?? 0) > 0;
+
   const onSubmit = async (data: FlightFormData) => {
     try {
       // Columns both kinds of entry carry.
@@ -531,7 +533,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
           type: a.type as any,
           airport: a.airport || null,
           runway: a.runway || null,
-        })) : undefined,
+        })) : hadApproaches ? [] : undefined,
         isIpc: data.isIpc,
         isFlightReview: data.isFlightReview,
         isProficiencyCheck: data.isProficiencyCheck,

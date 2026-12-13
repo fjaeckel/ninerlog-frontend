@@ -146,6 +146,58 @@ describe('FlightForm edit payload', () => {
     expect(await sentUpdate()).toEqual(expect.objectContaining({ picName: 'Hendrik Gels' }));
   });
 
+  describe('approaches', () => {
+    const withApproaches = {
+      ...existing,
+      approachesCount: 2,
+      approaches: [
+        { type: 'ILS', airport: 'EDDH', runway: '23' },
+        { type: 'RNP', airport: 'EDDH', runway: null },
+      ],
+    };
+
+    const openInstrument = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole('button', { name: /instrument \/ ifr/i }));
+
+    const removeButtons = () =>
+      screen.getAllByRole('button').filter((b) => b.className.includes('text-red-400'));
+
+    it('sends an empty list when every approach is removed', async () => {
+      const user = userEvent.setup();
+      mockFlight(withApproaches);
+      renderForm('flight-1');
+      await screen.findByDisplayValue('Old remark');
+      await openInstrument(user);
+      while (removeButtons().length > 0) await user.click(removeButtons()[0]);
+      expect(removeButtons()).toHaveLength(0);
+      submit(/update flight/i);
+
+      expect(await sentUpdate()).toEqual(expect.objectContaining({ approaches: [] }));
+    });
+
+    it('sends the remaining approaches when only some are removed', async () => {
+      const user = userEvent.setup();
+      mockFlight(withApproaches);
+      renderForm('flight-1');
+      await screen.findByDisplayValue('Old remark');
+      await openInstrument(user);
+      await user.click(removeButtons()[0]);
+      submit(/update flight/i);
+
+      expect(await sentUpdate()).toEqual(expect.objectContaining({
+        approaches: [{ type: 'RNP', airport: 'EDDH', runway: null }],
+      }));
+    });
+
+    it('does not send approaches for a flight that never had any', async () => {
+      renderForm('flight-1');
+      await screen.findByDisplayValue('Old remark');
+      submit(/update flight/i);
+
+      expect((await sentUpdate()).approaches).toBeUndefined();
+    });
+  });
+
   describe('create', () => {
     beforeEach(() => {
       vi.spyOn(useFlightsHook, 'useFlight').mockReturnValue({ data: undefined, isLoading: false, error: null } as never);
