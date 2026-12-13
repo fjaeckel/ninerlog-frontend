@@ -38,11 +38,13 @@ test('H1/T1: Hobbs preference, exact total, saved readings and per-flight block 
   expect(saved.flightTimeMethod).toBe('hobbs');
   await page.goto('/flights');
   await page.getByRole('button', { name: 'Log Flight', exact: true }).click();
+  await expect(page.getByLabel('Flight Time Tracking Method', { exact: true })).not.toBeVisible();
+  await page.getByRole('button', { name: 'Hobbs, entered total or PIC/dual credits', exact: true }).click();
   await expect(page.getByLabel('Flight Time Tracking Method', { exact: true })).toHaveValue('block');
   await expect(page.getByLabel(/hobbs start/i)).not.toBeVisible();
 });
 
-test('decimal flight entry preserves independent PIC, dual and instrument minutes', async ({ page }) => {
+test('decimal entry of the entered total and credits, minutes for instrument fields', async ({ page }) => {
   test.setTimeout(120_000);
   const auth=await registerAndLogin(page);
   await seedAircraft(page,auth.accessToken,{registration:'N483MC',type:'C172'});
@@ -66,9 +68,13 @@ test('decimal flight entry preserves independent PIC, dual and instrument minute
   await page.locator('#picTime').fill('1.1');
   await page.locator('#dualTime').fill('1.5');
   await page.getByRole('button', { name:'Instrument / IFR', exact:true }).click();
-  await page.locator('#simulatedInstrumentTime').fill('.5');
+  await page.locator('#simulatedInstrumentTime').fill('30');
+  await page.locator('button[type="submit"]').filter({hasText:'Log Flight'}).click();
+  await expect(page.getByText('PIC and dual received together exceed the total flight time (1.5h).', { exact: false })).toBeVisible();
+  await expect(page.getByText('Log New Flight')).toBeVisible();
+  await page.locator('#dualTime').fill('.4');
   await page.locator('button[type="submit"]').filter({hasText:'Log Flight'}).click();
   await expect(page.getByText('Log New Flight')).not.toBeVisible();
   const list=await apiCall(page,'GET','/flights',undefined,auth.accessToken);
-  expect(list.data.find((f:{aircraftReg:string})=>f.aircraftReg==='N483MC')).toMatchObject({flightTimeMethod:'manual',manualTotalTime:90,totalTime:90,picTime:66,dualTime:90,simulatedInstrumentTime:30,picTimeOverride:true,dualTimeOverride:true});
+  expect(list.data.find((f:{aircraftReg:string})=>f.aircraftReg==='N483MC')).toMatchObject({flightTimeMethod:'manual',manualTotalTime:90,totalTime:90,picTime:66,dualTime:24,simulatedInstrumentTime:30,picTimeOverride:true,dualTimeOverride:true});
 });
