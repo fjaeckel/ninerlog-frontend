@@ -41,8 +41,7 @@ export default function FlightDetailPage() {
   const { data: flight, isLoading, error } = useFlight(flightId || '');
   const deleteFlight = useDeleteFlight();
   const [showEditForm, setShowEditForm] = useState(false);
-  const { fmtDateTime, fmtDateLong, fmtDuration } = useFormatPrefs();
-  const decimalSeparator = useAuthStore((s) => s.user?.decimalSeparator) ?? 'comma';
+  const { fmtDateTime, fmtDateLong, fmtDuration, decSep: decimalSeparator } = useFormatPrefs();
   const selfName = useAuthStore((s) => s.user?.name);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -77,6 +76,8 @@ export default function FlightDetailPage() {
     );
   }
 
+  const blockOnly = (flight.flightTimeMethod ?? 'block') === 'block' && flight.manualTotalTime == null &&
+    flight.hobbsStartTenths == null && flight.hobbsEndTenths == null;
   const picName = displayPicName(flight, selfName);
   const totalLandings = flight.allLandings;
   const totalTakeoffs = flight.takeoffsDay + flight.takeoffsNight;
@@ -300,15 +301,15 @@ export default function FlightDetailPage() {
         <div className="flex flex-col gap-4 md:col-start-2 md:row-span-2 xl:row-span-1">
           {/* Flight Times */}
           <div className="card">
-            <h2 className="section-title mb-3">{t('hobbs.total')}</h2>
+            <h2 className="section-title mb-3">{t(blockOnly ? 'detail.blockTimes' : 'hobbs.total')}</h2>
             <DataTileGrid>
               <DataTile
-                label={t('hobbs.total')}
+                label={t(blockOnly ? 'detail.totalBlockTime' : 'hobbs.total')}
                 value={fmtDuration(flight.totalTime)}
                 mono
                 emphasis
               />
-              <DataTile label={t('hobbs.method')} value={t(flight.flightTimeMethod === 'manual' ? 'durationEntry.manual' : flight.flightTimeMethod === 'hobbs' ? 'hobbs.hobbs' : 'hobbs.block')} />
+              {!blockOnly && <DataTile label={t('hobbs.method')} value={t(flight.flightTimeMethod === 'manual' ? 'durationEntry.manual' : flight.flightTimeMethod === 'hobbs' ? 'hobbs.hobbs' : 'hobbs.block')} />}
               {(flight.hobbsStartTenths != null || flight.hobbsEndTenths != null) && <>
                 <DataTile label={t('hobbs.hobbsStart')} value={formatHobbsReading(flight.hobbsStartTenths, decimalSeparator)} mono />
                 <DataTile label={t('hobbs.hobbsEnd')} value={formatHobbsReading(flight.hobbsEndTenths, decimalSeparator)} mono />
