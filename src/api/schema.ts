@@ -135,6 +135,10 @@ export interface paths {
          *     When SMTP is not configured, the backend auto-verifies the new account so
          *     registration and login remain usable in local/self-hosted setups.
          *
+         *     When the operator sets `REGISTRATION_ENABLED=false`, every request is refused
+         *     with 403 and `code: registration_disabled`; existing accounts keep signing in.
+         *     `GET /auth/providers` reports the state as `registrationEnabled`.
+         *
          *     No authentication tokens are returned from this endpoint.
          */
         post: operations["registerUser"];
@@ -3565,7 +3569,7 @@ export interface components {
             mode: "local" | "oidc";
             /** @description Whether email/password sign-in is accepted */
             passwordLoginEnabled: boolean;
-            /** @description Whether self-service registration is accepted */
+            /** @description Whether self-service registration is accepted. False in OIDC mode and when the operator sets REGISTRATION_ENABLED=false. */
             registrationEnabled: boolean;
             /** @description Whether users can set up TOTP two-factor authentication */
             twoFactorEnabled: boolean;
@@ -7430,6 +7434,8 @@ export interface components {
             cloudBackupsConfigured: boolean;
             /** @description Whether licence/credential reference files are enabled (DOCUMENT_FILES_ENABLED is not "false") */
             documentFilesEnabled?: boolean;
+            /** @description Whether self-service registration is accepted: REGISTRATION_ENABLED is not "false" and the server is not in OIDC mode. */
+            registrationEnabled?: boolean;
             /**
              * @description Whether unverified accounts are reminded and then deleted. Requires
              *     SMTP to be configured; without it, registration marks accounts
@@ -8725,6 +8731,9 @@ export interface components {
              *
              *     `PATCH /users/me` adds `unknown_airport` (400) — `homeAirport` is not in the
              *     airport database.
+             *
+             *     `POST /auth/register` adds `registration_disabled` (403) — the operator
+             *     switched self-service registration off.
              * @example email_not_verified
              */
             code?: string;
@@ -9213,6 +9222,15 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            /** @description Self-service registration is switched off on this server (`code` = `registration_disabled`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description Email already exists */
             409: {
                 headers: {

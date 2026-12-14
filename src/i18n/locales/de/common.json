@@ -271,6 +271,7 @@
       "cloudBackupProviders": "Cloud-Backup-Anbieter",
       "cloudBackupProvidersNone": "Keine registriert",
       "documentFiles": "Referenzdateien",
+      "registration": "Selbstregistrierung",
       "enabled": "Aktiviert",
       "disabled": "Deaktiviert",
       "configured": "Konfiguriert",

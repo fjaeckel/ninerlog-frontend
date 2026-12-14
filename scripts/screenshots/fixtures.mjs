@@ -552,6 +552,7 @@ export const adminConfig = {
   rateLimitAdmin: '30 req/min',
   smtpConfigured: true,
   adminEmailConfigured: true,
+  registrationEnabled: true,
   cloudBackupsConfigured: true,
   cloudBackupProviders: ['s3', 'sftp', 'webdav'],
   documentFilesEnabled: true,

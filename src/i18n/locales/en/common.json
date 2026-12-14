@@ -271,6 +271,7 @@
       "cloudBackupProviders": "Cloud Backup Providers",
       "cloudBackupProvidersNone": "None registered",
       "documentFiles": "Reference files",
+      "registration": "Self-service registration",
       "enabled": "Enabled",
       "disabled": "Disabled",
       "configured": "Configured",

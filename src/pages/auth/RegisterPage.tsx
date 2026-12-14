@@ -9,7 +9,7 @@ import { APP_NAME } from '../../lib/config';
 import { LogoMark } from '../../components/ui/Logo';
 import { PasswordStrengthMeter } from '../../components/ui/PasswordStrengthMeter';
 import { RecordsPanel } from '../../components/logbook/RecordsPanel';
-import { extractApiError, extractApiStatus } from '../../lib/errors';
+import { extractApiCode, extractApiError, extractApiStatus } from '../../lib/errors';
 import { supportedLanguages, languageNames } from '../../i18n';
 import { PASSWORD_ISSUE_KEYS, passwordIssue } from '../../lib/passwordStrength';
 
@@ -51,6 +51,7 @@ export default function RegisterPage() {
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
   const [loginReadyEmail, setLoginReadyEmail] = useState<string | null>(null);
   const [resentNotice, setResentNotice] = useState(false);
+  const [closedByServer, setClosedByServer] = useState(false);
 
   // Self-service registration does not exist in OIDC mode — accounts are
   // provisioned by the identity provider on first sign-in.
@@ -58,6 +59,8 @@ export default function RegisterPage() {
   useEffect(() => {
     if (providers.data?.mode === 'oidc') navigate('/login', { replace: true });
   }, [providers.data, navigate]);
+  const registrationClosed =
+    closedByServer || (providers.data?.mode === 'local' && providers.data.registrationEnabled === false);
 
   const detectedLanguage =
     supportedLanguages.find(
@@ -100,7 +103,9 @@ export default function RegisterPage() {
       }
     } catch (err: unknown) {
       const status = extractApiStatus(err);
-      if (status === 409) {
+      if (extractApiCode(err) === 'registration_disabled') {
+        setClosedByServer(true);
+      } else if (status === 409) {
         setError(t('auth:register.emailExists'));
       } else {
         setError(extractApiError(err, t('auth:register.registrationFailed')));
@@ -141,7 +146,19 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        {registeredEmail ? (
+        {registrationClosed ? (
+          <div className="card p-6 space-y-4" data-testid="registration-closed-view">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+              {t('auth:register.closed.title')}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              {t('auth:register.closed.description')}
+            </p>
+            <Link to="/login" className="btn-primary w-full inline-flex justify-center">
+              {t('auth:register.logIn')}
+            </Link>
+          </div>
+        ) : registeredEmail ? (
           <div className="card p-6 space-y-4" data-testid="check-email-view">
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               {t('auth:register.checkYourEmail.title')}

@@ -50,7 +50,7 @@ function OidcLogin({ providerName, authorizeUrl }: { providerName: string; autho
   );
 }
 
-function LocalLogin() {
+function LocalLogin({ registrationOpen }: { registrationOpen: boolean }) {
   const { t } = useTranslation('auth');
   const navigate = useNavigate();
   const login = useLogin();
@@ -331,15 +331,17 @@ function LocalLogin() {
         </>
       )}
 
-      <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-        {t('auth:login.noAccount')}{' '}
-        <Link
-          to="/register"
-          className="link"
-        >
-          {t('auth:login.createOne')}
-        </Link>
-      </p>
+      {registrationOpen && (
+        <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+          {t('auth:login.noAccount')}{' '}
+          <Link
+            to="/register"
+            className="link"
+          >
+            {t('auth:login.createOne')}
+          </Link>
+        </p>
+      )}
     </form>
   );
 }
@@ -391,7 +393,7 @@ export default function LoginPage() {
             authorizeUrl={oidc.authorizeUrl}
           />
         ) : (
-          <LocalLogin />
+          <LocalLogin registrationOpen={providers.data?.registrationEnabled !== false} />
         )}
       </div>
     </div>
