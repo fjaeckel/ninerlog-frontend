@@ -112,6 +112,7 @@ describe('AdminPage — runtime configuration', () => {
         authMode: 'oidc',
         oidcIssuer: 'https://sso.example.com/realms/pilots',
         documentFilesEnabled: true,
+        registrationEnabled: true,
       },
     });
 
@@ -120,6 +121,7 @@ describe('AdminPage — runtime configuration', () => {
     expect(await screen.findByText('Single sign-on (OIDC)')).toBeInTheDocument();
     expect(rowFor('OIDC issuer').getByText('https://sso.example.com/realms/pilots')).toBeInTheDocument();
     expect(rowFor('Reference files').getByText('Enabled')).toBeInTheDocument();
+    expect(rowFor('Self-service registration').getByText('Enabled')).toBeInTheDocument();
   });
 
   it('distinguishes a switched-off subsystem from one the API does not report', async () => {
@@ -130,6 +132,7 @@ describe('AdminPage — runtime configuration', () => {
         authMode: 'local',
         // no oidcIssuer: not applicable outside SSO
         documentFilesEnabled: false,
+        registrationEnabled: false,
       },
     });
 
@@ -139,5 +142,6 @@ describe('AdminPage — runtime configuration', () => {
     // The issuer row stays, showing an em dash.
     expect(rowFor('OIDC issuer').getByText('—')).toBeInTheDocument();
     expect(rowFor('Reference files').getByText('Disabled')).toBeInTheDocument();
+    expect(rowFor('Self-service registration').getByText('Disabled')).toBeInTheDocument();
   });
 });

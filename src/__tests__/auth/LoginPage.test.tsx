@@ -258,4 +258,17 @@ describe('LoginPage', () => {
       }
     });
   });
+
+  it('hides the sign-up link when the server has registration closed', () => {
+    vi.spyOn(useAuthHook, 'useAuthProviders').mockReturnValue({
+      data: { ...localProviders, registrationEnabled: false },
+      isPending: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useAuthHook.useAuthProviders>);
+
+    renderWithProviders(<LoginPage />);
+
+    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+    expect(screen.queryByText(/create one/i)).not.toBeInTheDocument();
+  });
 });

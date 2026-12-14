@@ -31,6 +31,20 @@ const renderWithProviders = (component: React.ReactElement) => {
   );
 };
 
+type ProvidersQuery = ReturnType<typeof useAuthHook.useAuthProviders>;
+
+const openProviders = {
+  mode: 'local',
+  passwordLoginEnabled: true,
+  registrationEnabled: true,
+  twoFactorEnabled: true,
+  webauthnEnabled: false,
+  oidc: { enabled: false },
+} as const;
+
+const mockProviders = (query: Partial<ProvidersQuery>) =>
+  vi.spyOn(useAuthHook, 'useAuthProviders').mockReturnValue(query as unknown as ProvidersQuery);
+
 describe('RegisterPage', () => {
   const mockRegister = {
     mutateAsync: vi.fn(),
@@ -47,6 +61,7 @@ describe('RegisterPage', () => {
     vi.clearAllMocks();
     vi.spyOn(useAuthHook, 'useRegister').mockReturnValue(mockRegister as any);
     vi.spyOn(useAuthHook, 'useResendVerification').mockReturnValue(mockResendVerification as any);
+    mockProviders({ data: openProviders, isPending: false, isError: false });
   });
 
   afterEach(() => {
@@ -296,5 +311,57 @@ describe('RegisterPage', () => {
 
     await user.click(screen.getByRole('button', { name: /log in now/i }));
     expect(mockNavigate).toHaveBeenCalledWith('/login', { state: { email: 'pilot@example.com' } });
+  });
+
+  describe('registration closed', () => {
+    it('waits for the sign-in options before showing the form', () => {
+      mockProviders({ data: undefined, isPending: true, isError: false });
+
+      renderWithProviders(<RegisterPage />);
+
+      expect(screen.getByText(/checking sign-in options/i)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /create account/i })).not.toBeInTheDocument();
+    });
+
+    it('falls back to the form when the sign-in options probe fails', () => {
+      mockProviders({ data: undefined, isPending: false, isError: true });
+
+      renderWithProviders(<RegisterPage />);
+
+      expect(screen.getByRole('button', { name: /create account/i })).toBeInTheDocument();
+    });
+
+    it('explains instead of showing the form when the server has registration off', () => {
+      mockProviders({
+        data: { ...openProviders, registrationEnabled: false },
+        isPending: false,
+        isError: false,
+      });
+
+      renderWithProviders(<RegisterPage />);
+
+      expect(screen.getByTestId('registration-closed-view')).toHaveTextContent(/registration is closed/i);
+      expect(screen.queryByRole('button', { name: /create account/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /log in/i })).toHaveAttribute('href', '/login');
+    });
+
+    it('switches to the closed view when the API refuses with registration_disabled', async () => {
+      const user = userEvent.setup();
+      mockRegister.mutateAsync.mockRejectedValueOnce({
+        error: 'Registration is disabled on this server',
+        code: 'registration_disabled',
+        httpStatus: 403,
+      });
+
+      renderWithProviders(<RegisterPage />);
+
+      await user.type(screen.getByLabelText(/full name/i), 'Test User');
+      await user.type(screen.getByLabelText(/^email/i), 'late@example.com');
+      await user.type(screen.getByLabelText(/^password/i), 'Password1234!');
+      await user.type(screen.getByLabelText(/confirm password/i), 'Password1234!');
+      await user.click(screen.getByRole('button', { name: /create account/i }));
+
+      expect(await screen.findByTestId('registration-closed-view')).toBeInTheDocument();
+    });
   });
 });
