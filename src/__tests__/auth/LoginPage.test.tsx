@@ -264,7 +264,7 @@ describe('LoginPage', () => {
       data: { ...localProviders, registrationEnabled: false },
       isPending: false,
       isError: false,
-    } as any);
+    } as unknown as ReturnType<typeof useAuthHook.useAuthProviders>);
 
     renderWithProviders(<LoginPage />);
 

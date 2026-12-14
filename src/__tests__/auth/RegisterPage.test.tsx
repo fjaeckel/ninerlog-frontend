@@ -31,6 +31,20 @@ const renderWithProviders = (component: React.ReactElement) => {
   );
 };
 
+type ProvidersQuery = ReturnType<typeof useAuthHook.useAuthProviders>;
+
+const openProviders = {
+  mode: 'local',
+  passwordLoginEnabled: true,
+  registrationEnabled: true,
+  twoFactorEnabled: true,
+  webauthnEnabled: false,
+  oidc: { enabled: false },
+} as const;
+
+const mockProviders = (query: Partial<ProvidersQuery>) =>
+  vi.spyOn(useAuthHook, 'useAuthProviders').mockReturnValue(query as unknown as ProvidersQuery);
+
 describe('RegisterPage', () => {
   const mockRegister = {
     mutateAsync: vi.fn(),
@@ -47,6 +61,7 @@ describe('RegisterPage', () => {
     vi.clearAllMocks();
     vi.spyOn(useAuthHook, 'useRegister').mockReturnValue(mockRegister as any);
     vi.spyOn(useAuthHook, 'useResendVerification').mockReturnValue(mockResendVerification as any);
+    mockProviders({ data: openProviders, isPending: false, isError: false });
   });
 
   afterEach(() => {
@@ -299,19 +314,29 @@ describe('RegisterPage', () => {
   });
 
   describe('registration closed', () => {
+    it('waits for the sign-in options before showing the form', () => {
+      mockProviders({ data: undefined, isPending: true, isError: false });
+
+      renderWithProviders(<RegisterPage />);
+
+      expect(screen.getByText(/checking sign-in options/i)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /create account/i })).not.toBeInTheDocument();
+    });
+
+    it('falls back to the form when the sign-in options probe fails', () => {
+      mockProviders({ data: undefined, isPending: false, isError: true });
+
+      renderWithProviders(<RegisterPage />);
+
+      expect(screen.getByRole('button', { name: /create account/i })).toBeInTheDocument();
+    });
+
     it('explains instead of showing the form when the server has registration off', () => {
-      vi.spyOn(useAuthHook, 'useAuthProviders').mockReturnValue({
-        data: {
-          mode: 'local',
-          passwordLoginEnabled: true,
-          registrationEnabled: false,
-          twoFactorEnabled: true,
-          webauthnEnabled: false,
-          oidc: { enabled: false },
-        },
+      mockProviders({
+        data: { ...openProviders, registrationEnabled: false },
         isPending: false,
         isError: false,
-      } as any);
+      });
 
       renderWithProviders(<RegisterPage />);
 
@@ -322,11 +347,6 @@ describe('RegisterPage', () => {
 
     it('switches to the closed view when the API refuses with registration_disabled', async () => {
       const user = userEvent.setup();
-      vi.spyOn(useAuthHook, 'useAuthProviders').mockReturnValue({
-        data: undefined,
-        isPending: false,
-        isError: true,
-      } as any);
       mockRegister.mutateAsync.mockRejectedValueOnce({
         error: 'Registration is disabled on this server',
         code: 'registration_disabled',

@@ -146,7 +146,13 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        {registrationClosed ? (
+        {providers.isPending ? (
+          <div className="card p-6">
+            <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+              {t('auth:login.checkingSignInOptions')}
+            </p>
+          </div>
+        ) : registrationClosed ? (
           <div className="card p-6 space-y-4" data-testid="registration-closed-view">
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               {t('auth:register.closed.title')}
