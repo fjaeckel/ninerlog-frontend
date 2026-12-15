@@ -920,6 +920,14 @@ function ConfigTab() {
           : <span className="text-slate-500 dark:text-slate-400">{t('admin.config.disabled')}</span>,
     },
     {
+      label: t('admin.config.registration'),
+      value: data.registrationEnabled === undefined
+        ? <span className="text-slate-500 dark:text-slate-400">{'—'}</span>
+        : data.registrationEnabled
+          ? <span className="text-green-600 dark:text-green-400 font-medium">{t('admin.config.enabled')}</span>
+          : <span className="text-slate-500 dark:text-slate-400">{t('admin.config.disabled')}</span>,
+    },
+    {
       label: t('admin.config.unverifiedCleanup'),
       value: data.unverifiedCleanupEnabled
         ? (

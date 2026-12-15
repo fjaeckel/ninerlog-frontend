@@ -1027,9 +1027,33 @@ export const TARGETS = [
     },
   },
   { name: 'auth-register', path: '/register', anonymous: true },
+  {
+    name: 'auth-register-closed',
+    path: '/register',
+    anonymous: true,
+    respond: (method, path) =>
+      method === 'GET' && path === '/auth/providers' ? { status: 200, body: CLOSED_REGISTRATION } : undefined,
+  },
+  {
+    name: 'auth-login-closed',
+    path: '/login',
+    anonymous: true,
+    respond: (method, path) =>
+      method === 'GET' && path === '/auth/providers' ? { status: 200, body: CLOSED_REGISTRATION } : undefined,
+  },
   { name: 'auth-reset', path: '/reset-password', anonymous: true },
   { name: 'auth-new-password', path: '/new-password?token=demo-token', anonymous: true },
 ];
+
+/** `GET /auth/providers` for a local-mode server with REGISTRATION_ENABLED=false. */
+const CLOSED_REGISTRATION = {
+  mode: 'local',
+  passwordLoginEnabled: true,
+  registrationEnabled: false,
+  twoFactorEnabled: true,
+  webauthnEnabled: false,
+  oidc: { enabled: false },
+};
 
 /** Paths whose list request is failed for a `fail` target. */
 export const FAILING_PATHS = ['/flights', '/licenses', '/aircraft', '/credentials'];
