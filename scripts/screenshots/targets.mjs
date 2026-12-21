@@ -1043,6 +1043,18 @@ export const TARGETS = [
   },
   { name: 'auth-reset', path: '/reset-password', anonymous: true },
   { name: 'auth-new-password', path: '/new-password?token=demo-token', anonymous: true },
+  {
+    name: 'auth-verify-email',
+    path: '/verify-email?token=demo-token',
+    anonymous: true,
+    respond: (method, path) =>
+      method === 'POST' && path === '/auth/verify-email'
+        ? { status: 200, body: { email: 'pilot@example.com', message: 'Email verified. You can now sign in.' } }
+        : undefined,
+    act: async (page) => {
+      await page.waitForTimeout(600);
+    },
+  },
 ];
 
 /** `GET /auth/providers` for a local-mode server with REGISTRATION_ENABLED=false. */

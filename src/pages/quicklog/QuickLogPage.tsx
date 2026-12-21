@@ -20,9 +20,9 @@ import {
   type FlightSessionEvent,
   type FlightSessionEventType,
 } from '../../hooks/useFlightSession';
-import { loadQuickLogQueue } from '../../lib/quickLogQueue';
+import { LAST_REG_KEY, loadQuickLogQueue } from '../../lib/quickLogQueue';
+import { useAuthStore } from '../../stores/authStore';
 
-const LAST_REG_KEY = 'ninerlog.quicklog.lastReg';
 const NEW_AIRCRAFT_OPTION = '__new__';
 
 // Best-effort GPS fix: resolves null rather than blocking the tap when the
@@ -81,11 +81,12 @@ export default function QuickLogPage() {
   const recordEvent = useRecordFlightSessionEvent();
   const discardSession = useDiscardFlightSession();
   useQuickLogQueueSync();
+  const userId = useAuthStore((state) => state.user?.id ?? '');
 
   const [selectedReg, setSelectedReg] = useState(() => localStorage.getItem(LAST_REG_KEY) ?? '');
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [queuedCount, setQueuedCount] = useState(() => loadQuickLogQueue().length);
+  const [queuedCount, setQueuedCount] = useState(() => loadQuickLogQueue(userId).length);
   const [completedFlightId, setCompletedFlightId] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -165,7 +166,7 @@ export default function QuickLogPage() {
     }
     try {
       const result = await recordEvent.mutateAsync(event);
-      setQueuedCount(loadQuickLogQueue().length);
+      setQueuedCount(loadQuickLogQueue(userId).length);
       if (result.session?.status === 'completed' && result.session.flightId) {
         setCompletedFlightId(result.session.flightId);
       }
@@ -178,7 +179,7 @@ export default function QuickLogPage() {
 
   const handleDiscard = async () => {
     await discardSession.mutateAsync();
-    setQueuedCount(loadQuickLogQueue().length);
+    setQueuedCount(loadQuickLogQueue(userId).length);
     setShowDiscardConfirm(false);
     setErrorMessage(null);
   };

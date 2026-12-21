@@ -167,7 +167,6 @@ describe('authentication through the real openapi-fetch client', () => {
 
   for (const [name, useHook, variables] of [
     ['2FA login', useLogin2FA, { twoFactorToken: 'challenge', code: '123456' }],
-    ['email verification', useVerifyEmail, 'verify-token'],
     ['OIDC exchange', useExchangeOidcCode, 'oidc-code'],
   ] as const) {
     it.each([
@@ -199,6 +198,42 @@ describe('authentication through the real openapi-fetch client', () => {
       });
     });
   }
+});
+
+describe('useVerifyEmail', () => {
+  const verified = { email: request.email, message: 'Email verified. You can now sign in.' };
+
+  it('confirms the address without creating a session', async () => {
+    respond(verified, 200);
+    const { result } = renderHook(() => useVerifyEmail(), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync('verify-token')).resolves.toEqual(verified);
+    });
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it('leaves the current session untouched', async () => {
+    useAuthStore.getState().setAuth(user as never, 'access', 'refresh', 900);
+    respond(verified, 200);
+    const { result } = renderHook(() => useVerifyEmail(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync('verify-token');
+    });
+    expect(useAuthStore.getState().user?.id).toBe(user.id);
+    expect(useAuthStore.getState().accessToken).toBe('access');
+  });
+
+  it.each([
+    ['empty success', undefined, 200],
+    ['wrong shape', {}, 200],
+    ['empty error body', undefined, 403],
+  ])('rejects %s', async (_label, body, status) => {
+    respond(body, status);
+    const { result } = renderHook(() => useVerifyEmail(), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync('verify-token')).rejects.toThrow(UNEXPECTED);
+    });
+  });
 });
 
 describe('authStore.setAuth', () => {

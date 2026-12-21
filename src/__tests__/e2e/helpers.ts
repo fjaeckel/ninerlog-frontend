@@ -120,8 +120,8 @@ export async function createTestUser(request: import('@playwright/test').APIRequ
     throw new Error(`Registration failed: ${regRes!.status()} ${await regRes!.text()}`);
   }
 
-  // Email verification is required: pull the verification token from the
-  // test SMTP server (MailPit) and exchange it for an AuthResponse.
+  // Email verification is required: confirm the address with the token from
+  // the test SMTP server (MailPit), then sign in.
   const token = await fetchVerificationToken(request, email);
   const verifyRes = await request.post('/api/v1/auth/verify-email', {
     data: { token },
@@ -129,14 +129,19 @@ export async function createTestUser(request: import('@playwright/test').APIRequ
   if (!verifyRes.ok()) {
     throw new Error(`Email verification failed: ${verifyRes.status()} ${await verifyRes.text()}`);
   }
-  const verifyData = await verifyRes.json();
-  const userId = verifyData.user?.id || '';
+  const loginRes = await request.post('/api/v1/auth/login', {
+    data: { email, password: TEST_PASSWORD },
+  });
+  if (!loginRes.ok()) {
+    throw new Error(`Login after verification failed: ${loginRes.status()} ${await loginRes.text()}`);
+  }
+  const loginData = await loginRes.json();
 
   return {
     email,
     password: TEST_PASSWORD,
-    accessToken: verifyData.accessToken,
-    userId,
+    accessToken: loginData.accessToken,
+    userId: loginData.user?.id || '',
   };
 }
 
@@ -157,10 +162,16 @@ export async function registerAndLogin(page: Page): Promise<AuthContext> {
   // verification.
   await expect(page.getByTestId('check-email-view')).toBeVisible({ timeout: 15000 });
 
-  // Pull the verification token from MailPit and visit /verify-email,
-  // which auto-redirects to /dashboard on success.
+  // Pull the verification token from MailPit and visit /verify-email, which
+  // confirms the address and links to sign-in; then sign in through the UI.
   const token = await fetchVerificationToken(page.request, email);
   await page.goto(`/verify-email?token=${encodeURIComponent(token)}`);
+  await expect(page.getByTestId('verify-email-sign-in')).toBeVisible({ timeout: 15000 });
+  await page.getByTestId('verify-email-sign-in').click();
+  await expect(page).toHaveURL('/login', { timeout: 15000 });
+  await page.locator('#email').fill(email);
+  await page.locator('#password').fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: /log in/i }).click();
   await expect(page).toHaveURL('/dashboard', { timeout: 15000 });
   // Wait for the Layout to be fully rendered (header with Logout button)
   await expect(page.locator('button', { hasText: 'Logout' })).toBeVisible({ timeout: 10000 });

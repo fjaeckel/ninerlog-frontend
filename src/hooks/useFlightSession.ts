@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../api/client';
+import { useAuthStore } from '../stores/authStore';
 import type { components } from '../api/schema';
 import {
   loadQuickLogQueue,
@@ -57,9 +58,11 @@ export const useRecordFlightSessionEvent = () => {
         result = await apiClient.POST('/flight-sessions/current/events', {
           body: stamped,
         });
-      } catch {
-        // Network failure: queue for later replay.
-        enqueueQuickLogEvent(stamped);
+      } catch (err) {
+        // Network failure: queue for later replay under the recording account.
+        const userId = useAuthStore.getState().user?.id;
+        if (!userId) throw err;
+        enqueueQuickLogEvent(userId, stamped);
         return { session: null, queued: true };
       }
       if (result.error) {
@@ -88,18 +91,22 @@ export const useDiscardFlightSession = () => {
     },
     onSuccess: () => {
       // Drop queued taps.
-      saveQuickLogQueue([]);
+      const userId = useAuthStore.getState().user?.id;
+      if (userId) saveQuickLogQueue(userId, []);
       queryClient.invalidateQueries({ queryKey: ['flightSession'] });
     },
   });
 };
 
 /**
- * Replays offline-queued taps in order. Server-rejected (4xx) events are
- * dropped. Stops at the first network failure and keeps the remainder queued.
+ * Replays the signed-in account's offline-queued taps in order. Server-rejected
+ * (4xx) events are dropped. Stops at the first network failure and keeps the
+ * remainder queued.
  */
 export async function flushQuickLogQueue(): Promise<number> {
-  const queue = loadQuickLogQueue();
+  const userId = useAuthStore.getState().user?.id;
+  if (!userId) return 0;
+  const queue = loadQuickLogQueue(userId);
   if (queue.length === 0) return 0;
 
   let sent = 0;
@@ -111,7 +118,10 @@ export async function flushQuickLogQueue(): Promise<number> {
       break; // still offline
     }
   }
-  saveQuickLogQueue(queue.slice(sent));
+  // The session may have changed while sending.
+  if (useAuthStore.getState().user?.id === userId) {
+    saveQuickLogQueue(userId, queue.slice(sent));
+  }
   return sent;
 }
 

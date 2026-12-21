@@ -8,6 +8,7 @@ import './index.css';
 import './i18n'; // i18n initialization — must be imported before App
 import { initWebVitals } from './lib/web-vitals';
 import { httpStatusOf } from './api/client';
+import { clearDataOnAccountChange } from './lib/sessionCleanup';
 
 /**
  * Retry transient failures once, never client errors. Network failures
@@ -30,6 +31,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+clearDataOnAccountChange(queryClient);
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
