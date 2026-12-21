@@ -2,8 +2,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/authStore';
 import { apiClient } from '../api/client';
 import i18n from '../i18n';
+import { flushQuickLogQueue } from './useFlightSession';
 import type { components, operations } from '../api/schema';
 import {
+  parseEmailVerificationResponse,
   parseLoginResponse,
   parseRegistrationResponse,
   parseSessionResponse,
@@ -19,6 +21,7 @@ type LoginRequest = operations['loginUser']['requestBody']['content']['applicati
 
 type AuthResponse = components['schemas']['AuthResponse'];
 type RegistrationResponse = components['schemas']['RegistrationResponse'];
+type EmailVerificationResponse = components['schemas']['EmailVerificationResponse'];
 export type AuthProviders = components['schemas']['AuthProviders'];
 
 /**
@@ -49,22 +52,15 @@ export const useRegister = () => {
   });
 };
 
+/** Confirms an email address. Starts no session and leaves any current one untouched. */
 export const useVerifyEmail = () => {
-  const { setAuth } = useAuthStore();
-
   return useMutation({
-    mutationFn: async (token: string): Promise<AuthResponse> => {
+    mutationFn: async (token: string): Promise<EmailVerificationResponse> => {
       const { data, error, response } = await apiClient.POST('/auth/verify-email', {
         body: { token },
       });
       if (error) throwAuthError(error, response);
-      return parseSessionResponse(data, response);
-    },
-    onSuccess: (data) => {
-      setAuth(data.user, data.accessToken, data.refreshToken, data.expiresIn);
-      if (data.user?.preferredLocale && data.user.preferredLocale !== i18n.language) {
-        i18n.changeLanguage(data.user.preferredLocale);
-      }
+      return parseEmailVerificationResponse(data, response);
     },
   });
 };
@@ -127,6 +123,12 @@ export const useLogout = () => {
 
   return useMutation({
     mutationFn: async () => {
+      // Send offline quick-log taps first; whatever is left is cleared with the session.
+      try {
+        await flushQuickLogQueue();
+      } catch {
+        // Best effort.
+      }
       // Revoke the refresh token server-side.
       const refreshToken = useAuthStore.getState().refreshToken;
       if (!refreshToken) return;

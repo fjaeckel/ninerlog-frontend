@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useVerifyEmail } from '../../hooks/useAuth';
 import { APP_NAME } from '../../lib/config';
@@ -10,7 +10,6 @@ type Status = 'verifying' | 'success' | 'invalid';
 export default function VerifyEmailPage() {
   const { t } = useTranslation('auth');
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const verifyMutation = useVerifyEmail();
   const token = params.get('token') ?? '';
   const [status, setStatus] = useState<Status>(token ? 'verifying' : 'invalid');
@@ -25,7 +24,6 @@ export default function VerifyEmailPage() {
       .mutateAsync(token)
       .then(() => {
         setStatus('success');
-        setTimeout(() => navigate('/dashboard'), 1200);
       })
       .catch(() => {
         setStatus('invalid');
@@ -63,7 +61,16 @@ export default function VerifyEmailPage() {
                 {t('auth:verifyEmail.success')}
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                {t('auth:verifyEmail.redirecting')}
+                {t('auth:verifyEmail.signInNow')}
+              </p>
+              <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+                <Link
+                  to="/login"
+                  className="link"
+                  data-testid="verify-email-sign-in"
+                >
+                  {t('auth:register.logIn')}
+                </Link>
               </p>
             </>
           )}
