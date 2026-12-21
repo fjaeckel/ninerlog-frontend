@@ -899,6 +899,22 @@ function ConfigTab() {
         : <span className="text-amber-600 dark:text-amber-400 font-medium">{t('admin.config.notConfigured')}</span>,
     },
     {
+      label: t('admin.config.totpSecrets'),
+      value: data.authMode === 'oidc'
+        ? <span className="text-slate-500 dark:text-slate-400">{t('admin.config.totpSecretsOidc')}</span>
+        : data.totpSecretsEncrypted === undefined
+          ? <span className="text-slate-500 dark:text-slate-400">{'—'}</span>
+          : !data.totpSecretsEncrypted
+            ? <span className="text-red-600 dark:text-red-400 font-medium">{t('admin.config.totpSecretsPlaintext')}</span>
+            : data.totpPlaintextSecretCount
+              ? (
+                <span className="text-amber-600 dark:text-amber-400 font-medium">
+                  {t('admin.config.totpSecretsPending', { count: data.totpPlaintextSecretCount })}
+                </span>
+              )
+              : <span className="text-green-600 dark:text-green-400 font-medium">{t('admin.config.totpSecretsEncrypted')}</span>,
+    },
+    {
       label: t('admin.config.cloudBackups'),
       value: data.cloudBackupsConfigured
         ? <span className="text-green-600 dark:text-green-400 font-medium">{t('admin.config.configured')}</span>

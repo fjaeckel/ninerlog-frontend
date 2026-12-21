@@ -144,4 +144,30 @@ describe('AdminPage — runtime configuration', () => {
     expect(rowFor('Reference files').getByText('Disabled')).toBeInTheDocument();
     expect(rowFor('Self-service registration').getByText('Disabled')).toBeInTheDocument();
   });
+
+  it.each([
+    [{ totpSecretsEncrypted: true, totpPlaintextSecretCount: 0 }, 'Encrypted'],
+    [{ totpSecretsEncrypted: true, totpPlaintextSecretCount: 3 }, 'Encrypted (3 secrets still unencrypted)'],
+    [{ totpSecretsEncrypted: true, totpPlaintextSecretCount: 1 }, 'Encrypted (1 secret still unencrypted)'],
+    [{ totpSecretsEncrypted: false, totpPlaintextSecretCount: 2 }, 'Unencrypted (TOTP_ALLOW_PLAINTEXT)'],
+    [{}, '—'],
+  ])('reports 2FA secret storage %o in local mode', async (fields, expected) => {
+    setAdmin();
+    mockApi({ '/admin/config': { ...baseConfig, authMode: 'local', ...fields } });
+
+    await openConfigTab();
+
+    expect(await rowFor('2FA secrets at rest').findByText(expected)).toBeInTheDocument();
+  });
+
+  it('reports 2FA secret storage as not used under single sign-on', async () => {
+    setAdmin();
+    mockApi({
+      '/admin/config': { ...baseConfig, authMode: 'oidc', totpSecretsEncrypted: false, totpPlaintextSecretCount: 0 },
+    });
+
+    await openConfigTab();
+
+    expect(await rowFor('2FA secrets at rest').findByText('Not used (single sign-on)')).toBeInTheDocument();
+  });
 });

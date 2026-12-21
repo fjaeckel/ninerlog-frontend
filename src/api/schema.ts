@@ -7443,6 +7443,13 @@ export interface components {
             adminCount?: number;
             /** @description Whether cloud backups are enabled (BACKUP_CREDENTIALS_KEY is set) */
             cloudBackupsConfigured: boolean;
+            /** @description Whether TOTP secrets are encrypted at rest (TOTP_ENCRYPTION_KEY is set). False in local mode only when TOTP_ALLOW_PLAINTEXT=true; false in OIDC mode, where TOTP is not offered. */
+            totpSecretsEncrypted?: boolean;
+            /**
+             * @description Stored TOTP secrets not encrypted at rest. With a key configured this is 0 once the startup encryption pass has run. Omitted when it could not be counted.
+             * @example 0
+             */
+            totpPlaintextSecretCount?: number;
             /** @description Whether licence/credential reference files are enabled (DOCUMENT_FILES_ENABLED is not "false") */
             documentFilesEnabled?: boolean;
             /** @description Whether self-service registration is accepted: REGISTRATION_ENABLED is not "false" and the server is not in OIDC mode. */
