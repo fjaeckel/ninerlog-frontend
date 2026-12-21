@@ -2,6 +2,7 @@ import type { components } from './schema';
 import i18n from '../i18n';
 
 type RegistrationResponse = components['schemas']['RegistrationResponse'];
+type EmailVerificationResponse = components['schemas']['EmailVerificationResponse'];
 type SessionResponse = components['schemas']['AuthResponse'];
 type LoginResponse =
   | SessionResponse
@@ -71,6 +72,21 @@ export function parseRegistrationResponse(
     return invalidResponse(response);
   }
   return data as RegistrationResponse;
+}
+
+export function parseEmailVerificationResponse(
+  data: unknown,
+  response: Response,
+): EmailVerificationResponse {
+  if (
+    response.status !== 200 ||
+    !isPlainObject(data) ||
+    typeof data.email !== 'string' ||
+    typeof data.message !== 'string'
+  ) {
+    return invalidResponse(response);
+  }
+  return data as EmailVerificationResponse;
 }
 
 export function parseLoginResponse(

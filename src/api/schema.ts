@@ -159,9 +159,10 @@ export interface paths {
         put?: never;
         /**
          * Verify email address
-         * @description Consume an email-verification token (delivered via the registration email)
-         *     and mark the user's address as verified. On success, returns a full
-         *     `AuthResponse` so the frontend can log the user in immediately.
+         * @description Consume an email-verification token (delivered via the registration or
+         *     email-change email) and mark the user's address as verified. No session
+         *     is issued: the user signs in afterwards with their password and, if
+         *     enabled, their second factor.
          */
         post: operations["verifyEmail"];
         delete?: never;
@@ -3614,6 +3615,16 @@ export interface components {
              * @example true
              */
             verificationRequired: boolean;
+        };
+        EmailVerificationResponse: {
+            /**
+             * Format: email
+             * @description The address that is now verified
+             * @example pilot@example.com
+             */
+            email: string;
+            /** @example Email verified. You can now sign in. */
+            message: string;
         };
         License: {
             /**
@@ -8066,12 +8077,18 @@ export interface components {
             byAirport: components["schemas"]["AnalyticsAirportRow"][];
             byCountry: components["schemas"]["AnalyticsCountryRow"][];
             byRoute: components["schemas"]["AnalyticsRouteRow"][];
-            /** @description Dual received, grouped by the instructor named on the flight. */
+            /**
+             * @description Dual received, grouped by instructor — one row per person. Covers
+             *     the flight's instructor name and every Instructor or Examiner crew
+             *     entry other than the logbook owner. People fold as in byCrew, and a
+             *     flight naming the same instructor both ways counts once.
+             */
             byInstructor: components["schemas"]["AnalyticsPersonRow"][];
             /**
              * @description Time flown alongside each logged crew member — one row per person,
              *     not per role. Crew entries linked to the same contact are one
              *     person; unlinked entries fold by trimmed, case-insensitive name.
+             *     Entries naming the logbook owner are excluded.
              */
             byCrew: components["schemas"]["AnalyticsPersonRow"][];
             /** @description Instrument approaches flown, grouped by approach type. */
@@ -9259,13 +9276,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Email verified — user is now logged in */
+            /** @description Email verified */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthResponse"];
+                    "application/json": components["schemas"]["EmailVerificationResponse"];
                 };
             };
             /** @description Invalid, expired, or already-used token */
