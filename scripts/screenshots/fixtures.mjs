@@ -555,6 +555,8 @@ export const adminConfig = {
   registrationEnabled: true,
   cloudBackupsConfigured: true,
   cloudBackupProviders: ['s3', 'sftp', 'webdav'],
+  totpSecretsEncrypted: true,
+  totpPlaintextSecretCount: 0,
   documentFilesEnabled: true,
   authMode: 'local',
   unverifiedCleanupEnabled: true,
