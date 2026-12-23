@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../api/client';
-import type { Contact, ContactCreate, ContactMergeRequest, ContactMergeResult } from '../types/api';
+import type { Contact, ContactCreate, ContactMergeRequest, ContactMergeResult, ContactMergeSuggestion } from '../types/api';
 import { invalidateFlightDependentQueries } from './invalidation';
 
 export const useContacts = () => {
@@ -96,6 +96,21 @@ export const useContactMergePreview = (merge: ContactMerge) => {
     queryFn: () => postMerge(merge, true),
     staleTime: 0,
     gcTime: 0,
+  });
+};
+
+/** Pairs that may be the same person, refetched after every merge. */
+export const useContactMergeSuggestions = () => {
+  return useQuery<ContactMergeSuggestion[]>({
+    queryKey: ['contacts', 'merge-suggestions'],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET('/contacts/merge-suggestions');
+      if (error) throw error;
+      return data as ContactMergeSuggestion[];
+    },
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
   });
 };
 

@@ -65,5 +65,27 @@
     "merging": "Merging…",
     "failed": "Failed to merge people.",
     "done": "Merged into {{name}}."
+  },
+  "duplicates": {
+    "find": "Find duplicates",
+    "title": "Possible duplicates",
+    "loading": "Looking for similar names…",
+    "failed": "The search for duplicates failed.",
+    "offline": "You are offline. The search needs a connection.",
+    "none": "No likely duplicates found.",
+    "nothingLeft": "No more suggestions.",
+    "finished_one": "Done. {{count}} duplicate merged.",
+    "finished_other": "Done. {{count}} duplicates merged.",
+    "remaining_one": "{{count}} suggestion left",
+    "remaining_other": "{{count}} suggestions left",
+    "question": "Are “{{first}}” and “{{second}}” the same person?",
+    "differentPeople": "Different people",
+    "close": "Close",
+    "reason": {
+      "same_name": "The names only differ in how they are written.",
+      "initial": "One name uses an initial.",
+      "partial_name": "One name is part of the other.",
+      "similar_spelling": "The names differ by one letter or a swapped pair."
+    }
   }
 }
