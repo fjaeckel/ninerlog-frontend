@@ -2422,7 +2422,8 @@ export interface paths {
          *     reports how many crew entries were rewritten.
          *
          *     Renaming onto a name another contact already holds returns 409;
-         *     contacts are not merged implicitly.
+         *     contacts are not merged implicitly. Use
+         *     `POST /contacts/{contactId}/merge` to combine two people.
          */
         put: operations["updateContact"];
         post?: never;
@@ -2436,6 +2437,44 @@ export interface paths {
          *     allowed even for a contact referenced by signed flights.
          */
         delete: operations["deleteContact"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contacts/{contactId}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge contacts into one
+         * @description Merges the source contacts into the contact in the path, which keeps
+         *     its id and name. Everything happens in one transaction.
+         *
+         *     - Crew entries of each source are linked to the target and take its
+         *       name. Unlinked crew entries logged under a source's name are
+         *       included. An entry that then repeats the person in the same role on
+         *       the same flight is removed.
+         *     - Blank email, phone and notes on the target are filled from the
+         *       sources, in the order given. A value the target already has is never
+         *       overwritten.
+         *     - The sources are deleted and appear in `GET /sync/deletions`.
+         *
+         *     Flights carrying a completed instructor signature keep the crew and
+         *     instructor names they were signed with and are counted in
+         *     `signedFlightsSkipped`. Only the `contactId` of their crew entries
+         *     moves to the target.
+         *
+         *     With `dryRun` nothing is stored: the response shows the merged contact
+         *     and the counts the same request would produce.
+         */
+        post: operations["mergeContacts"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5762,6 +5801,37 @@ export interface components {
             email?: string | null;
             phone?: string | null;
             notes?: string | null;
+        };
+        ContactMergeRequest: {
+            /** @description Contacts to merge into the target and delete. Repeated ids count once. */
+            sourceIds: string[];
+            /**
+             * @description Also rewrite the free-text `instructorName` of unsigned flights
+             *     that matches a source's name, ignoring case and surrounding
+             *     whitespace.
+             * @default false
+             */
+            rewriteInstructorNames: boolean;
+            /**
+             * @description Report the outcome without storing anything.
+             * @default false
+             */
+            dryRun: boolean;
+        };
+        ContactMergeResult: {
+            contact: components["schemas"]["Contact"];
+            /** @description Number of source contacts merged and deleted */
+            contactsMerged: number;
+            /** @description Number of crew entries on unsigned flights moved to the target */
+            crewEntriesUpdated: number;
+            /** @description Number of flights whose `instructorName` was rewritten */
+            instructorNamesUpdated: number;
+            /** @description Number of distinct unsigned flights changed */
+            flightsUpdated: number;
+            /** @description Number of signed flights that keep a source's name */
+            signedFlightsSkipped: number;
+            /** @description Whether this is a preview and nothing was stored */
+            dryRun: boolean;
         };
         CurrencyStatusResponse: {
             /** @description Tier 1: Rating/license currency — determines whether the pilot can fly at all in each class */
@@ -13483,6 +13553,36 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    mergeContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The contact to keep */
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactMergeRequest"];
+            };
+        };
+        responses: {
+            /** @description Contacts merged, or the preview of a merge when `dryRun` is set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactMergeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };

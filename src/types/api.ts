@@ -437,6 +437,21 @@ export interface ContactCreate {
   notes?: string | null;
 }
 
+export interface ContactMergeRequest {
+  sourceIds: string[];
+  rewriteInstructorNames: boolean;
+}
+
+export interface ContactMergeResult {
+  contact: Contact;
+  contactsMerged: number;
+  crewEntriesUpdated: number;
+  instructorNamesUpdated: number;
+  flightsUpdated: number;
+  signedFlightsSkipped: number;
+  dryRun: boolean;
+}
+
 // ============ Class Rating Types ============
 
 export type ClassType = 'SEP_LAND' | 'SEP_SEA' | 'MEP_LAND' | 'MEP_SEA' | 'SET_LAND' | 'SET_SEA' | 'TMG' | 'IR' | 'OTHER' | 'GLIDER' | 'ULTRALIGHT' | 'GYROPLANE';

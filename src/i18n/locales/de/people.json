@@ -39,5 +39,31 @@
   "empty": {
     "title": "Noch keine Personen",
     "description": "Personen werden automatisch angelegt, wenn du Crew-Mitglieder zu einem Flug hinzufügst — oder füge jemanden manuell über „Person hinzufügen“ hinzu."
+  },
+  "merge": {
+    "select": "Zusammenführen",
+    "selectHint": "Wähle die Einträge aus, die dieselbe Person sind.",
+    "selected_one": "{{count}} ausgewählt",
+    "selected_other": "{{count}} ausgewählt",
+    "continue": "Weiter",
+    "selectAria": "{{name}} auswählen",
+    "title": "Personen zusammenführen",
+    "keepName": "Welchen Namen möchtest du behalten?",
+    "explain": "Die anderen Einträge werden gelöscht. Ihre E-Mail, Telefonnummer und Notizen ergänzen nur, was beim behaltenen Eintrag fehlt.",
+    "instructorNames": "Passende Fluglehrernamen ebenfalls ändern",
+    "instructorNamesHint": "Betrifft Flüge, bei denen der Fluglehrer als Text eingetragen wurde.",
+    "previewTitle": "Das ändert sich",
+    "previewLoading": "Flüge werden geprüft…",
+    "previewFailed": "Die Vorschau konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "flights_one": "{{count}} Flug wird aktualisiert",
+    "flights_other": "{{count}} Flüge werden aktualisiert",
+    "signed_one": "{{count}} signierter Flug behält den Namen, mit dem er signiert wurde",
+    "signed_other": "{{count}} signierte Flüge behalten den Namen, mit dem sie signiert wurden",
+    "irreversible": "Das Zusammenführen kann nicht rückgängig gemacht werden.",
+    "confirm": "Zusammenführen",
+    "merging": "Wird zusammengeführt…",
+    "failed": "Personen konnten nicht zusammengeführt werden.",
+    "done": "Mit {{name}} zusammengeführt."
   }
 }
