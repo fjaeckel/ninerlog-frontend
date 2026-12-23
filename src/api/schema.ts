@@ -385,6 +385,10 @@ export interface paths {
         /**
          * Begin passkey registration
          * @description Returns WebAuthn `PublicKeyCredentialCreationOptions` plus an opaque session id used to verify the attestation.
+         *
+         *     Requires the current password and, for an account with two-factor
+         *     authentication, a TOTP or recovery code. The account owner is mailed a
+         *     notice once the passkey is registered.
          */
         post: operations["webauthnRegisterOptions"];
         delete?: never;
@@ -8814,6 +8818,15 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description Too many wrong passwords or two-factor codes, so confirming a change is locked for 15 minutes, or the request rate limit was reached. The session is untouched. */
+        ReauthLocked: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /**
          * @description Either the session was refused (`code: session_invalid`, as for any
          *     authenticated request) or the password in the request body was wrong
@@ -9579,6 +9592,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["CredentialRejected"];
+            429: components["responses"]["ReauthLocked"];
             503: components["responses"]["LocalAuthDisabled"];
         };
     };
@@ -9687,7 +9701,19 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: password
+                     * @description The user's current password
+                     */
+                    currentPassword: string;
+                    /** @description TOTP code or an unused recovery code. Required when the account has two-factor authentication enabled. */
+                    twoFactorCode?: string;
+                };
+            };
+        };
         responses: {
             /** @description Registration options */
             200: {
@@ -9698,7 +9724,17 @@ export interface operations {
                     "application/json": components["schemas"]["WebAuthnRegistrationOptions"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
+            400: components["responses"]["BadRequest"];
+            /** @description The session was refused (`session_invalid`), the password was wrong (`invalid_credentials`), or the second factor is missing (`two_factor_required`) or wrong (`invalid_two_factor_code`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["ReauthLocked"];
             /** @description Passkeys are unavailable: either WEBAUTHN_RP_ID is unset, or the server runs in OIDC mode, where all local credential methods are switched off. */
             503: {
                 headers: {
@@ -9990,6 +10026,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["CredentialRejected"];
+            429: components["responses"]["ReauthLocked"];
             503: components["responses"]["LocalAuthDisabled"];
         };
     };
@@ -10090,6 +10127,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["CredentialRejected"];
+            429: components["responses"]["ReauthLocked"];
         };
     };
     updateCurrentUser: {
@@ -10170,6 +10208,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["CredentialRejected"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["ReauthLocked"];
         };
     };
     getNotificationPreferences: {

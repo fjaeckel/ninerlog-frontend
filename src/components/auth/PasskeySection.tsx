@@ -6,6 +6,8 @@ import {
   useDeletePasskey,
   passkeysSupported,
 } from '../../hooks/usePasskeys';
+import { extractApiCode, extractApiStatus } from '../../lib/errors';
+import { useAuthStore } from '../../stores/authStore';
 import { createLogger } from '../../lib/logger';
 
 const log = createLogger('PasskeySection');
@@ -27,17 +29,39 @@ export function PasskeySection() {
   const registerPasskey = useRegisterPasskey();
   const deletePasskey = useDeletePasskey();
 
+  const twoFactorEnabled = useAuthStore((state) => state.user?.twoFactorEnabled ?? false);
+
   const [label, setLabel] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [codeRequested, setCodeRequested] = useState(false);
+  const needsCode = twoFactorEnabled || codeRequested;
   const [error, setError] = useState<string | null>(null);
 
-  const handleRegister = async () => {
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError(null);
     try {
-      await registerPasskey.mutateAsync(label.trim() || undefined);
+      await registerPasskey.mutateAsync({
+        currentPassword: password,
+        twoFactorCode: needsCode ? code.trim() : undefined,
+        label: label.trim() || undefined,
+      });
       setLabel('');
+      setPassword('');
+      setCode('');
+      setCodeRequested(false);
     } catch (err) {
-      log.error('passkey registration failed', { err });
-      setError(t('passkeys.registerFailed'));
+      const errorCode = extractApiCode(err);
+      if (errorCode === 'two_factor_required') setCodeRequested(true);
+      if (errorCode === 'invalid_credentials') setError(t('twoFactor.incorrectPassword'));
+      else if (errorCode === 'two_factor_required') setError(t('passkeys.codeRequired'));
+      else if (errorCode === 'invalid_two_factor_code') setError(t('passkeys.codeInvalid'));
+      else if (extractApiStatus(err) === 429) setError(t('tooManyAttempts'));
+      else {
+        log.error('passkey registration failed', { err });
+        setError(t('passkeys.registerFailed'));
+      }
     }
   };
 
@@ -95,28 +119,63 @@ export function PasskeySection() {
             </ul>
           )}
 
-          <div className="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-3">
-            <label htmlFor="passkey-label" className="form-label">
-              {t('passkeys.labelInput')}
-            </label>
-            <input
-              id="passkey-label"
-              type="text"
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder={t('passkeys.labelPlaceholder')}
-              maxLength={100}
-              className="input"
-            />
+          <form
+            onSubmit={handleRegister}
+            className="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-4"
+          >
+            <div>
+              <label htmlFor="passkey-label" className="form-label">
+                {t('passkeys.labelInput')}
+              </label>
+              <input
+                id="passkey-label"
+                type="text"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder={t('passkeys.labelPlaceholder')}
+                maxLength={100}
+                className="input mt-1"
+              />
+            </div>
+            <div>
+              <label htmlFor="passkey-password" className="form-label">
+                {t('changePassword.currentPassword')}
+              </label>
+              <input
+                id="passkey-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="input mt-1"
+                required
+              />
+            </div>
+            {needsCode && (
+              <div>
+                <label htmlFor="passkey-code" className="form-label">
+                  {t('passkeys.codeInput')}
+                </label>
+                <input
+                  id="passkey-code"
+                  type="text"
+                  autoComplete="one-time-code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  className="input mt-1"
+                  required
+                />
+              </div>
+            )}
             <button
-              onClick={handleRegister}
+              type="submit"
               disabled={registerPasskey.isPending}
               className="btn-primary"
             >
               {registerPasskey.isPending ? t('passkeys.registering') : t('passkeys.add')}
             </button>
-            {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-          </div>
+            {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          </form>
         </div>
       )}
     </div>

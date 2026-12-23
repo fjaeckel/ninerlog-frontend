@@ -31,17 +31,22 @@ export const usePasskeys = () => {
   });
 };
 
+export interface RegisterPasskeyInput {
+  currentPassword: string;
+  /** TOTP or recovery code; required when the account has 2FA enabled. */
+  twoFactorCode?: string;
+  label?: string;
+}
+
 export const useRegisterPasskey = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (label?: string) => {
-      // 1. Ask the server for the creation options
-      const { data: options, error } = await apiClient.POST(
-        '/auth/webauthn/register/options',
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        { body: undefined as any }
-      );
+    mutationFn: async ({ currentPassword, twoFactorCode, label }: RegisterPasskeyInput) => {
+      // 1. Confirm the user's identity and get the creation options
+      const { data: options, error } = await apiClient.POST('/auth/webauthn/register/options', {
+        body: { currentPassword, twoFactorCode },
+      });
       if (error || !options) throw error ?? new Error('No options returned');
 
       // 2. Run the browser ceremony

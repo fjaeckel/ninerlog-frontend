@@ -157,8 +157,8 @@ export default function ProfilePage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    } catch {
-      setPasswordMessage(t('changePassword.failed'));
+    } catch (err) {
+      setPasswordMessage(extractApiStatus(err) === 429 ? t('tooManyAttempts') : t('changePassword.failed'));
     }
   };
 
@@ -169,8 +169,8 @@ export default function ProfilePage() {
         oidcMode ? { confirmEmail: deletePassword.trim() } : { password: deletePassword }
       );
       navigate('/login');
-    } catch {
-      setDeleteError(t('dangerZone.deleteAccountFailed'));
+    } catch (err) {
+      setDeleteError(extractApiStatus(err) === 429 ? t('tooManyAttempts') : t('dangerZone.deleteAccountFailed'));
     }
   };
 
@@ -510,7 +510,7 @@ export default function ProfilePage() {
                     <input type="password" value={twoFADisablePassword} onChange={(e) => setTwoFADisablePassword(e.target.value)} className="input" placeholder={t('dangerZone.passwordPlaceholder')} />
                     {twoFAMessage && <p className="text-sm text-red-600 dark:text-red-400">{twoFAMessage}</p>}
                     <div className="flex gap-3">
-                      <button onClick={async () => { setTwoFAMessage(''); try { await disable2FA.mutateAsync(twoFADisablePassword); updateUser({ twoFactorEnabled: false }); setShowDisable2FA(false); setTwoFADisablePassword(''); } catch { setTwoFAMessage(t('twoFactor.incorrectPassword')); } }} disabled={!twoFADisablePassword || disable2FA.isPending} className="btn-danger">
+                      <button onClick={async () => { setTwoFAMessage(''); try { await disable2FA.mutateAsync(twoFADisablePassword); updateUser({ twoFactorEnabled: false }); setShowDisable2FA(false); setTwoFADisablePassword(''); } catch (err) { setTwoFAMessage(extractApiStatus(err) === 429 ? t('tooManyAttempts') : t('twoFactor.incorrectPassword')); } }} disabled={!twoFADisablePassword || disable2FA.isPending} className="btn-danger">
                         {disable2FA.isPending ? t('twoFactor.disabling') : t('twoFactor.disable')}
                       </button>
                       <button onClick={() => { setShowDisable2FA(false); setTwoFADisablePassword(''); setTwoFAMessage(''); }} className="btn-secondary text-sm">{t('common:cancel')}</button>

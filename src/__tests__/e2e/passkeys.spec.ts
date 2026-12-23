@@ -32,6 +32,12 @@ async function installVirtualAuthenticator(page: Page): Promise<VirtualAuth> {
   return { cdp, authenticatorId };
 }
 
+async function addPasskey(page: Page, label: string, password: string) {
+  await page.locator('#passkey-label').fill(label);
+  await page.locator('#passkey-password').fill(password);
+  await page.getByRole('button', { name: /^add passkey$/i }).click();
+}
+
 test.describe('Passkeys (WebAuthn)', () => {
   test.beforeEach(async ({ request, page, browserName }) => {
     // Virtual authenticator needs the Chrome DevTools Protocol; Chromium only.
@@ -58,7 +64,7 @@ test.describe('Passkeys (WebAuthn)', () => {
   test('register a passkey from the profile page and see it listed', async ({ page }) => {
     const auth = await installVirtualAuthenticator(page);
 
-    await registerAndLogin(page);
+    const { password } = await registerAndLogin(page);
     await page.goto('/profile');
 
     // Switch to the Account tab where the passkey section lives.
@@ -69,8 +75,7 @@ test.describe('Passkeys (WebAuthn)', () => {
 
     await expect(page.getByText(/no passkeys registered/i)).toBeVisible();
 
-    await page.locator('#passkey-label').fill('E2E Test Passkey');
-    await page.getByRole('button', { name: /^add passkey$/i }).click();
+    await addPasskey(page, 'E2E Test Passkey', password);
 
     // Newly registered passkey should appear in the list.
     await expect(page.getByText('E2E Test Passkey')).toBeVisible({ timeout: 10000 });
@@ -86,12 +91,11 @@ test.describe('Passkeys (WebAuthn)', () => {
   test('revoke a registered passkey', async ({ page }) => {
     await installVirtualAuthenticator(page);
 
-    await registerAndLogin(page);
+    const { password } = await registerAndLogin(page);
     await page.goto('/profile');
     await page.getByRole('button', { name: /^account$/i }).click();
 
-    await page.locator('#passkey-label').fill('Throwaway');
-    await page.getByRole('button', { name: /^add passkey$/i }).click();
+    await addPasskey(page, 'Throwaway', password);
     await expect(page.getByText('Throwaway')).toBeVisible({ timeout: 10000 });
 
     await page.getByRole('button', { name: /revoke/i }).click();
@@ -103,11 +107,10 @@ test.describe('Passkeys (WebAuthn)', () => {
     const auth = await installVirtualAuthenticator(page);
 
     // Step 1 — register an account + passkey on the first page.
-    const { email } = await registerAndLogin(page);
+    const { email, password } = await registerAndLogin(page);
     await page.goto('/profile');
     await page.getByRole('button', { name: /^account$/i }).click();
-    await page.locator('#passkey-label').fill('Login Passkey');
-    await page.getByRole('button', { name: /^add passkey$/i }).click();
+    await addPasskey(page, 'Login Passkey', password);
     await expect(page.getByText('Login Passkey')).toBeVisible({ timeout: 10000 });
 
     // Sanity: the credential is stored.
