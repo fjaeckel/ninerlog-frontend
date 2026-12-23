@@ -895,6 +895,17 @@ export const TARGETS = [
     user: { flightListColumnMode: 'custom', flightListColumns: ['picTime', 'nightTime', 'landings', 'picName', 'crew'] },
   },
   {
+    name: 'profile-passkeys',
+    path: '/profile',
+    act: async (page) => {
+      const tab = page.getByRole('button', { name: /^(account|konto)$/i }).first();
+      if (await tab.isVisible()) await tab.click();
+      else await page.locator('main select').first().selectOption('account');
+      await page.locator('#passkey-label').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+    },
+  },
+  {
     name: 'profile-sessions',
     path: '/profile',
     act: async (page) => {
