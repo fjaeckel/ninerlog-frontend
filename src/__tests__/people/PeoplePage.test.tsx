@@ -197,7 +197,7 @@ describe('PeoplePage', () => {
         await user.click(dialog.getByRole('button', { name: 'Merge' }));
         expect(merge.mutateAsync).toHaveBeenCalledWith({ targetId: 'c2', sourceIds: ['c3'], rewriteInstructorNames: true });
 
-        expect(await dialog.findByText('Are “Anna Meier” and “Jonas Weber” the same person?')).toBeInTheDocument();
+        expect(await dialog.findByText('Are “Anna Meier” and “Jonas Weber” the same person?')).toHaveFocus();
         await user.click(dialog.getByRole('button', { name: 'Different people' }));
         expect(merge.mutateAsync).toHaveBeenCalledTimes(1);
         expect(dialog.getByText('Done. 1 duplicate merged.')).toBeInTheDocument();
@@ -220,6 +220,15 @@ describe('PeoplePage', () => {
         vi.mocked(contactHooks.useContactMergeSuggestions).mockReturnValue(suggestions({ data: [] }));
         const dialog = await openWizard(userEvent.setup());
         expect(dialog.getByText('No likely duplicates found.')).toBeInTheDocument();
+      });
+
+      it('does not claim a result while offline', async () => {
+        vi.mocked(contactHooks.useContactMergeSuggestions).mockReturnValue(
+          suggestions({ data: undefined, isPending: true, fetchStatus: 'paused' })
+        );
+        const dialog = await openWizard(userEvent.setup());
+        expect(dialog.getByText('You are offline. The search needs a connection.')).toBeInTheDocument();
+        expect(dialog.queryByText('No likely duplicates found.')).not.toBeInTheDocument();
       });
 
       it('offers a retry when the search fails', async () => {

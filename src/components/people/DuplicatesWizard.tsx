@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2 } from 'lucide-react';
 import { FormModal } from '../ui/FormModal';
@@ -23,8 +23,20 @@ export function DuplicatesWizard({ onClose }: { onClose: () => void }) {
 
   const answer = (s: ContactMergeSuggestion) => setAnswered((prev) => new Set(prev).add(pairKey(s)));
 
+  const offline = suggestions.isPending && suggestions.fetchStatus === 'paused';
+  const step = suggestions.isFetching ? 'loading' : current ? pairKey(current) : 'end';
+
+  // Each step replaces the focused button; focus stays in the dialog.
+  const stepRef = useRef<HTMLDivElement>(null);
+  const questionRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    (questionRef.current ?? stepRef.current)?.focus();
+  }, [step]);
+
   let content;
-  if (suggestions.isFetching) {
+  if (offline) {
+    content = <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{t('duplicates.offline')}</p>;
+  } else if (suggestions.isFetching) {
     content = <p className="text-sm text-slate-600 dark:text-slate-300">{t('duplicates.loading')}</p>;
   } else if (suggestions.isError) {
     content = (
@@ -60,7 +72,11 @@ export function DuplicatesWizard({ onClose }: { onClose: () => void }) {
           <p className="text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
             {t('duplicates.remaining', { count: open.length })}
           </p>
-          <p className="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1">
+          <p
+            ref={questionRef}
+            tabIndex={-1}
+            className="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1 focus:outline-none"
+          >
             {t('duplicates.question', { first: current.target.name, second: current.source.name })}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t(`duplicates.reason.${current.reason}`)}</p>
@@ -84,7 +100,9 @@ export function DuplicatesWizard({ onClose }: { onClose: () => void }) {
 
   return (
     <FormModal open onClose={onClose} title={t('duplicates.title')}>
-      {content}
+      <div ref={stepRef} tabIndex={-1} className="focus:outline-none">
+        {content}
+      </div>
     </FormModal>
   );
 }

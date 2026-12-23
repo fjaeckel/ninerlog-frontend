@@ -71,6 +71,7 @@
     "title": "Possible duplicates",
     "loading": "Looking for similar names…",
     "failed": "The search for duplicates failed.",
+    "offline": "You are offline. The search needs a connection.",
     "none": "No likely duplicates found.",
     "nothingLeft": "No more suggestions.",
     "finished_one": "Done. {{count}} duplicate merged.",

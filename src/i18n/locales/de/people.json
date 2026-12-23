@@ -71,6 +71,7 @@
     "title": "Mögliche Duplikate",
     "loading": "Ähnliche Namen werden gesucht…",
     "failed": "Die Suche nach Duplikaten ist fehlgeschlagen.",
+    "offline": "Du bist offline. Die Suche braucht eine Verbindung.",
     "none": "Keine wahrscheinlichen Duplikate gefunden.",
     "nothingLeft": "Keine weiteren Vorschläge.",
     "finished_one": "Fertig. {{count}} Duplikat zusammengeführt.",
