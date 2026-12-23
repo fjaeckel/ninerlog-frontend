@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Users, Pencil, Plus, Trash2, Search } from 'lucide-react';
+import { Users, Pencil, Plus, Trash2, Search, Merge, CheckCircle2 } from 'lucide-react';
 import { PageWrapper, PageHeader } from '../../components/ui';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { useContacts, useCreateContact, useUpdateContact, useDeleteContact } from '../../hooks/useContacts';
 import type { Contact } from '../../types/api';
+import { MergePeopleModal } from '../../components/people/MergePeopleModal';
 import { extractApiError } from '../../lib/errors';
+import { cn } from '../../lib/cn';
 import { useFormatPrefs } from '../../hooks/useFormatPrefs';
 
 const contactSchema = z.object({
@@ -40,6 +42,10 @@ export default function PeoplePage() {
   const [editing, setEditing] = useState<Contact | 'new' | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
+  // null = not selecting, otherwise the ids picked for a merge
+  const [selection, setSelection] = useState<ReadonlySet<string> | null>(null);
+  const [merging, setMerging] = useState(false);
+  const [mergedInto, setMergedInto] = useState<string | null>(null);
 
   const {
     register,
@@ -49,6 +55,7 @@ export default function PeoplePage() {
   } = useForm<ContactFormData>({ resolver: zodResolver(contactSchema), defaultValues: EMPTY_FORM });
 
   const openCreate = () => {
+    setMergedInto(null);
     setEditing('new');
     setConfirmDeleteId(null);
     setApiError(null);
@@ -56,6 +63,7 @@ export default function PeoplePage() {
   };
 
   const openEdit = (c: Contact) => {
+    setMergedInto(null);
     setEditing(c);
     setConfirmDeleteId(null);
     setApiError(null);
@@ -66,6 +74,27 @@ export default function PeoplePage() {
     setEditing(null);
     setApiError(null);
     reset(EMPTY_FORM);
+  };
+
+  const startSelecting = () => {
+    closeForm();
+    setConfirmDeleteId(null);
+    setMergedInto(null);
+    setSelection(new Set());
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelection((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  };
+
+  const handleMerged = (name: string) => {
+    setMerging(false);
+    setSelection(null);
+    setMergedInto(name);
   };
 
   const onSubmit = handleSubmit(async (values) => {
@@ -107,7 +136,12 @@ export default function PeoplePage() {
     );
   }, [contacts, filter]);
 
+  const selectedContacts = (contacts ?? []).filter((c) => selection?.has(c.id));
+
   const saving = createContact.isPending || updateContact.isPending;
+
+  // A whole row toggles its checkbox while selecting.
+  const Row = selection !== null ? 'label' : 'div';
 
   if (isLoading) {
     return (
@@ -131,16 +165,36 @@ export default function PeoplePage() {
         title={t('title')}
         subtitle={t('subtitle')}
         action={
-          <button onClick={openCreate} className="btn-primary whitespace-nowrap">
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            {t('addPerson')}
-          </button>
+          selection === null && (
+            <div className="flex flex-wrap gap-2">
+              {(contacts?.length ?? 0) > 1 && (
+                <button onClick={startSelecting} className="btn-secondary whitespace-nowrap">
+                  <Merge className="w-4 h-4" aria-hidden="true" />
+                  {t('merge.select')}
+                </button>
+              )}
+              <button onClick={openCreate} className="btn-primary whitespace-nowrap">
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                {t('addPerson')}
+              </button>
+            </div>
+          )
         }
       />
 
       {apiError && (
         <div className="mb-4 px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400">
           {apiError}
+        </div>
+      )}
+
+      {mergedInto && (
+        <div
+          role="status"
+          className="mb-4 px-4 py-3 rounded-lg text-sm flex items-center gap-2 bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+          {t('merge.done', { name: mergedInto })}
         </div>
       )}
 
@@ -205,6 +259,25 @@ export default function PeoplePage() {
             />
           </div>
 
+          {selection !== null && (
+            <div className="card sticky top-header lg:top-header-lg z-10 mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm text-slate-600 dark:text-slate-300">{t('merge.selectHint')}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
+                  {t('merge.selected', { count: selectedContacts.length })}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => setMerging(true)} disabled={selectedContacts.length < 2} className="btn-primary">
+                  {t('merge.continue')}
+                </button>
+                <button onClick={() => setSelection(null)} className="btn-ghost">
+                  {t('cancel')}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="card">
             {filtered.length === 0 ? (
               <p className="text-sm text-slate-400 dark:text-slate-500 py-4 text-center">
@@ -213,8 +286,17 @@ export default function PeoplePage() {
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filtered.map((c) => (
-                  <div key={c.id} className="py-3 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
+                  <Row key={c.id} className={cn('py-3 flex items-center justify-between gap-3', selection !== null && 'cursor-pointer')}>
+                    {selection !== null && (
+                      <input
+                        type="checkbox"
+                        checked={selection.has(c.id)}
+                        onChange={() => toggleSelected(c.id)}
+                        aria-label={t('merge.selectAria', { name: c.name })}
+                        className="checkbox"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">{c.name}</p>
                       <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                         {[c.email, c.phone, c.notes].filter(Boolean).join(' · ') || t('noDetails')}
@@ -223,7 +305,7 @@ export default function PeoplePage() {
                         {t('addedOn', { date: fmtDate(c.createdAt) })}
                       </p>
                     </div>
-                    {confirmDeleteId === c.id ? (
+                    {selection !== null ? null : confirmDeleteId === c.id ? (
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           onClick={() => handleDelete(c.id)}
@@ -254,7 +336,7 @@ export default function PeoplePage() {
                         </button>
                       </div>
                     )}
-                  </div>
+                  </Row>
                 ))}
               </div>
             )}
@@ -262,6 +344,10 @@ export default function PeoplePage() {
 
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-4">{t('autoCreateHint')}</p>
         </>
+      )}
+
+      {merging && (
+        <MergePeopleModal contacts={selectedContacts} onClose={() => setMerging(false)} onMerged={handleMerged} />
       )}
     </PageWrapper>
   );

@@ -15,13 +15,26 @@
  *
  * Add a target whenever you add a screen.
  */
-import { analytics, currency, flightRevisions, flights, licenses, logbookMode, logbookModeOff, logbookModeOffRequired } from './fixtures.mjs';
+import { analytics, contacts, currency, flightRevisions, flights, licenses, logbookMode, logbookModeOff, logbookModeOffRequired } from './fixtures.mjs';
 
 const signInfo = {
   status: 'pending', flightDate: '2026-08-12', aircraftReg: 'D-EABC', aircraftType: 'C172',
   route: 'EDDF - EDDH', totalTime: 95, dualTime: 95, instructorName: null, expiresAt: '2026-08-19T00:00:00Z',
   fieldsHash: 'f00d',
 };
+
+const duplicateContacts = [
+  contacts[0],
+  { ...contacts[1], id: 'p3', name: 'Hans Meier', email: 'hans@example.com' },
+  { ...contacts[1], id: 'p4', name: 'Meier' },
+  contacts[1],
+];
+
+async function selectDuplicates(page) {
+  await page.getByRole('button', { name: /^(merge|zusammenführen)$/i }).click();
+  await page.getByRole('checkbox', { name: /hans meier/i }).check();
+  await page.getByRole('checkbox', { name: /(select meier|^meier auswählen)/i }).check();
+}
 
 async function signAndSubmit(page) {
   await page.locator('#signerName').fill('Jean Batten');
@@ -748,6 +761,24 @@ export const TARGETS = [
   },
   { name: 'currency-builder', path: '/currency/builder' },
   { name: 'people', path: '/people' },
+  { name: 'people-merge-select', path: '/people', routes: { '/contacts': duplicateContacts }, act: selectDuplicates },
+  {
+    name: 'people-merge',
+    path: '/people',
+    routes: { '/contacts': duplicateContacts },
+    respond: (method, path) => (method === 'POST' && path.endsWith('/merge') ? {
+      status: 200,
+      body: {
+        contact: duplicateContacts[1], contactsMerged: 1, crewEntriesUpdated: 11, instructorNamesUpdated: 3,
+        flightsUpdated: 12, signedFlightsSkipped: 2, dryRun: true,
+      },
+    } : undefined),
+    act: async (page) => {
+      await selectDuplicates(page);
+      await page.getByRole('button', { name: /^(continue|weiter)$/i }).click();
+      await page.waitForTimeout(500);
+    },
+  },
   { name: 'quicklog', path: '/quicklog' },
   { name: 'reports', path: '/reports' },
   {

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../api/client';
-import type { Contact, ContactCreate } from '../types/api';
+import type { Contact, ContactCreate, ContactMergeRequest, ContactMergeResult } from '../types/api';
 import { invalidateFlightDependentQueries } from './invalidation';
 
 export const useContacts = () => {
@@ -71,6 +71,41 @@ export const useDeleteContact = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      invalidateFlightDependentQueries(queryClient);
+    },
+  });
+};
+
+interface ContactMerge extends ContactMergeRequest {
+  targetId: string;
+}
+
+const postMerge = async ({ targetId, ...body }: ContactMerge, dryRun: boolean) => {
+  const { data, error } = await apiClient.POST('/contacts/{contactId}/merge', {
+    params: { path: { contactId: targetId } },
+    body: { ...body, dryRun },
+  });
+  if (error) throw error;
+  return data as ContactMergeResult;
+};
+
+/** What a merge would change, without storing it. Always computed afresh. */
+export const useContactMergePreview = (merge: ContactMerge) => {
+  return useQuery<ContactMergeResult>({
+    queryKey: ['contacts', 'merge-preview', merge],
+    queryFn: () => postMerge(merge, true),
+    staleTime: 0,
+    gcTime: 0,
+  });
+};
+
+export const useMergeContacts = () => {
+  const queryClient = useQueryClient();
+  return useMutation<ContactMergeResult, Error, ContactMerge>({
+    mutationFn: (merge) => postMerge(merge, false),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contacts'], predicate: (q) => q.queryKey[1] !== 'merge-preview' });
+      queryClient.invalidateQueries({ queryKey: ['analytics'] });
       invalidateFlightDependentQueries(queryClient);
     },
   });
