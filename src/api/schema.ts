@@ -2398,6 +2398,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contacts/merge-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest contacts to merge
+         * @description Returns pairs of contacts that look like the same person, the most
+         *     certain first, at most 50. Names are compared ignoring case, accents,
+         *     punctuation, academic titles and word order. Two contacts that were
+         *     crew on the same flight are never suggested.
+         *
+         *     Nothing is merged. Confirm a pair with
+         *     `POST /contacts/{contactId}/merge`, then ask again: a merge can settle
+         *     or change other pairs.
+         */
+        get: operations["listContactMergeSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contacts/{contactId}": {
         parameters: {
             query?: never;
@@ -2460,12 +2487,13 @@ export interface paths {
          *       name. Unlinked crew entries logged under a source's name are
          *       included. An entry that then repeats the person in the same role on
          *       the same flight is removed.
+         *     - A stored `picName` that is a source's name takes the target's name.
          *     - Blank email, phone and notes on the target are filled from the
          *       sources, in the order given. A value the target already has is never
          *       overwritten.
          *     - The sources are deleted and appear in `GET /sync/deletions`.
          *
-         *     Flights carrying a completed instructor signature keep the crew and
+         *     Flights carrying a completed instructor signature keep the crew, PIC and
          *     instructor names they were signed with and are counted in
          *     `signedFlightsSkipped`. Only the `contactId` of their crew entries
          *     moves to the target.
@@ -5818,12 +5846,27 @@ export interface components {
              */
             dryRun: boolean;
         };
+        ContactMergeSuggestion: {
+            /** @description The contact with the fuller name, suggested to be kept */
+            target: components["schemas"]["Contact"];
+            /** @description The contact suggested to be merged into the target */
+            source: components["schemas"]["Contact"];
+            /**
+             * @description Why the pair is suggested: the names are the same apart from their
+             *     notation, one abbreviates a name to its initial, one is part of the
+             *     other, or one word differs by a single typing error.
+             * @enum {string}
+             */
+            reason: "same_name" | "initial" | "partial_name" | "similar_spelling";
+        };
         ContactMergeResult: {
             contact: components["schemas"]["Contact"];
             /** @description Number of source contacts merged and deleted */
             contactsMerged: number;
             /** @description Number of crew entries on unsigned flights moved to the target */
             crewEntriesUpdated: number;
+            /** @description Number of flights whose `picName` was rewritten */
+            picNamesUpdated: number;
             /** @description Number of flights whose `instructorName` was rewritten */
             instructorNamesUpdated: number;
             /** @description Number of distinct unsigned flights changed */
@@ -13474,6 +13517,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Contact"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    listContactMergeSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pairs that may be the same person */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactMergeSuggestion"][];
                 };
             };
             401: components["responses"]["Unauthorized"];

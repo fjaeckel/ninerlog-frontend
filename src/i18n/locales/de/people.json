@@ -65,5 +65,26 @@
     "merging": "Wird zusammengeführt…",
     "failed": "Personen konnten nicht zusammengeführt werden.",
     "done": "Mit {{name}} zusammengeführt."
+  },
+  "duplicates": {
+    "find": "Duplikate suchen",
+    "title": "Mögliche Duplikate",
+    "loading": "Ähnliche Namen werden gesucht…",
+    "failed": "Die Suche nach Duplikaten ist fehlgeschlagen.",
+    "none": "Keine wahrscheinlichen Duplikate gefunden.",
+    "nothingLeft": "Keine weiteren Vorschläge.",
+    "finished_one": "Fertig. {{count}} Duplikat zusammengeführt.",
+    "finished_other": "Fertig. {{count}} Duplikate zusammengeführt.",
+    "remaining_one": "Noch {{count}} Vorschlag",
+    "remaining_other": "Noch {{count}} Vorschläge",
+    "question": "Sind „{{first}}“ und „{{second}}“ dieselbe Person?",
+    "differentPeople": "Verschiedene Personen",
+    "close": "Schließen",
+    "reason": {
+      "same_name": "Die Namen unterscheiden sich nur in der Schreibweise.",
+      "initial": "Ein Name ist mit einer Initiale abgekürzt.",
+      "partial_name": "Ein Name ist Teil des anderen.",
+      "similar_spelling": "Die Namen unterscheiden sich um einen Buchstaben oder einen Buchstabendreher."
+    }
   }
 }

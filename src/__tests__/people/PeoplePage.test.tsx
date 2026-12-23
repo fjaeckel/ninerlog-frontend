@@ -107,7 +107,7 @@ describe('PeoplePage', () => {
 
   describe('merging', () => {
     const result = {
-      contact: contacts[0], contactsMerged: 1, crewEntriesUpdated: 4, instructorNamesUpdated: 0,
+      contact: contacts[0], contactsMerged: 1, crewEntriesUpdated: 4, picNamesUpdated: 0, instructorNamesUpdated: 0,
       flightsUpdated: 3, signedFlightsSkipped: 1, dryRun: true,
     };
     const preview = (over: object = {}) =>
@@ -167,6 +167,69 @@ describe('PeoplePage', () => {
       );
       renderPage();
       expect(screen.queryByRole('button', { name: 'Merge' })).not.toBeInTheDocument();
+    });
+
+    describe('finding duplicates', () => {
+      const third: Contact = { ...contacts[1], id: 'c3', name: 'J. Weber' };
+      const suggestions = (over: object = {}) =>
+        ({
+          data: [
+            { target: contacts[1], source: third, reason: 'initial' },
+            { target: contacts[0], source: contacts[1], reason: 'similar_spelling' },
+          ],
+          isFetching: false, isError: false, error: null, refetch: vi.fn(), ...over,
+        }) as unknown as ReturnType<typeof contactHooks.useContactMergeSuggestions>;
+
+      const openWizard = async (user: ReturnType<typeof userEvent.setup>) => {
+        renderPage();
+        await user.click(screen.getByRole('button', { name: 'Find duplicates' }));
+        return within(screen.getByRole('dialog', { name: 'Possible duplicates' }));
+      };
+
+      it('asks about one pair at a time and merges only on approval', async () => {
+        vi.mocked(contactHooks.useContactMergeSuggestions).mockReturnValue(suggestions());
+        const user = userEvent.setup();
+        const dialog = await openWizard(user);
+
+        expect(dialog.getByText('Are “Jonas Weber” and “J. Weber” the same person?')).toBeInTheDocument();
+        expect(dialog.getByText('One name uses an initial.')).toBeInTheDocument();
+        expect(dialog.getByText('2 suggestions left')).toBeInTheDocument();
+        await user.click(dialog.getByRole('button', { name: 'Merge' }));
+        expect(merge.mutateAsync).toHaveBeenCalledWith({ targetId: 'c2', sourceIds: ['c3'], rewriteInstructorNames: true });
+
+        expect(await dialog.findByText('Are “Anna Meier” and “Jonas Weber” the same person?')).toBeInTheDocument();
+        await user.click(dialog.getByRole('button', { name: 'Different people' }));
+        expect(merge.mutateAsync).toHaveBeenCalledTimes(1);
+        expect(dialog.getByText('Done. 1 duplicate merged.')).toBeInTheDocument();
+
+        const close = dialog.getAllByRole('button', { name: 'Close' });
+        await user.click(close[close.length - 1]);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+
+      it('keeps the pair open when the merge fails', async () => {
+        vi.mocked(contactHooks.useContactMergeSuggestions).mockReturnValue(suggestions());
+        merge.mutateAsync.mockRejectedValue({ error: 'Contact not found' });
+        const user = userEvent.setup();
+        const dialog = await openWizard(user);
+        await user.click(dialog.getByRole('button', { name: 'Merge' }));
+        expect(dialog.getByText('Are “Jonas Weber” and “J. Weber” the same person?')).toBeInTheDocument();
+      });
+
+      it('says so when there is nothing to suggest', async () => {
+        vi.mocked(contactHooks.useContactMergeSuggestions).mockReturnValue(suggestions({ data: [] }));
+        const dialog = await openWizard(userEvent.setup());
+        expect(dialog.getByText('No likely duplicates found.')).toBeInTheDocument();
+      });
+
+      it('offers a retry when the search fails', async () => {
+        const failed = suggestions({ data: undefined, isError: true, error: {} });
+        vi.mocked(contactHooks.useContactMergeSuggestions).mockReturnValue(failed);
+        const user = userEvent.setup();
+        const dialog = await openWizard(user);
+        await user.click(dialog.getByRole('button', { name: 'Try again' }));
+        expect(failed.refetch).toHaveBeenCalled();
+      });
     });
   });
 });

@@ -442,10 +442,20 @@ export interface ContactMergeRequest {
   rewriteInstructorNames: boolean;
 }
 
+export type ContactMatchReason = 'same_name' | 'initial' | 'partial_name' | 'similar_spelling';
+
+/** Two contacts that may be the same person; `target` has the fuller name. */
+export interface ContactMergeSuggestion {
+  target: Contact;
+  source: Contact;
+  reason: ContactMatchReason;
+}
+
 export interface ContactMergeResult {
   contact: Contact;
   contactsMerged: number;
   crewEntriesUpdated: number;
+  picNamesUpdated: number;
   instructorNamesUpdated: number;
   flightsUpdated: number;
   signedFlightsSkipped: number;

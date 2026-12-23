@@ -30,6 +30,14 @@ const duplicateContacts = [
   contacts[1],
 ];
 
+const mergePreview = (method, path) => (method === 'POST' && path.endsWith('/merge') ? {
+  status: 200,
+  body: {
+    contact: duplicateContacts[1], contactsMerged: 1, crewEntriesUpdated: 11, picNamesUpdated: 4,
+    instructorNamesUpdated: 3, flightsUpdated: 12, signedFlightsSkipped: 2, dryRun: true,
+  },
+} : undefined);
+
 async function selectDuplicates(page) {
   await page.getByRole('button', { name: /^(merge|zusammenführen)$/i }).click();
   await page.getByRole('checkbox', { name: /hans meier/i }).check();
@@ -761,18 +769,28 @@ export const TARGETS = [
   },
   { name: 'currency-builder', path: '/currency/builder' },
   { name: 'people', path: '/people' },
+  {
+    name: 'people-duplicates',
+    path: '/people',
+    routes: {
+      '/contacts': duplicateContacts,
+      '/contacts/merge-suggestions': [
+        { target: duplicateContacts[1], source: duplicateContacts[2], reason: 'partial_name' },
+        { target: contacts[0], source: contacts[1], reason: 'similar_spelling' },
+      ],
+    },
+    respond: mergePreview,
+    act: async (page) => {
+      await page.getByRole('button', { name: /find duplicates|duplikate suchen/i }).click();
+      await page.waitForTimeout(700);
+    },
+  },
   { name: 'people-merge-select', path: '/people', routes: { '/contacts': duplicateContacts }, act: selectDuplicates },
   {
     name: 'people-merge',
     path: '/people',
     routes: { '/contacts': duplicateContacts },
-    respond: (method, path) => (method === 'POST' && path.endsWith('/merge') ? {
-      status: 200,
-      body: {
-        contact: duplicateContacts[1], contactsMerged: 1, crewEntriesUpdated: 11, instructorNamesUpdated: 3,
-        flightsUpdated: 12, signedFlightsSkipped: 2, dryRun: true,
-      },
-    } : undefined),
+    respond: mergePreview,
     act: async (page) => {
       await selectDuplicates(page);
       await page.getByRole('button', { name: /^(continue|weiter)$/i }).click();

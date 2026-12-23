@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Users, Pencil, Plus, Trash2, Search, Merge, CheckCircle2 } from 'lucide-react';
+import { Users, Pencil, Plus, Trash2, Search, Merge, CheckCircle2, UserSearch } from 'lucide-react';
 import { PageWrapper, PageHeader } from '../../components/ui';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -11,6 +11,7 @@ import { SkeletonList } from '../../components/ui/Skeleton';
 import { useContacts, useCreateContact, useUpdateContact, useDeleteContact } from '../../hooks/useContacts';
 import type { Contact } from '../../types/api';
 import { MergePeopleModal } from '../../components/people/MergePeopleModal';
+import { DuplicatesWizard } from '../../components/people/DuplicatesWizard';
 import { extractApiError } from '../../lib/errors';
 import { cn } from '../../lib/cn';
 import { useFormatPrefs } from '../../hooks/useFormatPrefs';
@@ -45,6 +46,7 @@ export default function PeoplePage() {
   // null = not selecting, otherwise the ids picked for a merge
   const [selection, setSelection] = useState<ReadonlySet<string> | null>(null);
   const [merging, setMerging] = useState(false);
+  const [findingDuplicates, setFindingDuplicates] = useState(false);
   const [mergedInto, setMergedInto] = useState<string | null>(null);
 
   const {
@@ -81,6 +83,13 @@ export default function PeoplePage() {
     setConfirmDeleteId(null);
     setMergedInto(null);
     setSelection(new Set());
+  };
+
+  const openDuplicates = () => {
+    closeForm();
+    setConfirmDeleteId(null);
+    setMergedInto(null);
+    setFindingDuplicates(true);
   };
 
   const toggleSelected = (id: string) => {
@@ -168,10 +177,16 @@ export default function PeoplePage() {
           selection === null && (
             <div className="flex flex-wrap gap-2">
               {(contacts?.length ?? 0) > 1 && (
-                <button onClick={startSelecting} className="btn-secondary whitespace-nowrap">
-                  <Merge className="w-4 h-4" aria-hidden="true" />
-                  {t('merge.select')}
-                </button>
+                <>
+                  <button onClick={openDuplicates} className="btn-secondary whitespace-nowrap">
+                    <UserSearch className="w-4 h-4" aria-hidden="true" />
+                    {t('duplicates.find')}
+                  </button>
+                  <button onClick={startSelecting} className="btn-secondary whitespace-nowrap">
+                    <Merge className="w-4 h-4" aria-hidden="true" />
+                    {t('merge.select')}
+                  </button>
+                </>
               )}
               <button onClick={openCreate} className="btn-primary whitespace-nowrap">
                 <Plus className="w-4 h-4" aria-hidden="true" />
@@ -345,6 +360,8 @@ export default function PeoplePage() {
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-4">{t('autoCreateHint')}</p>
         </>
       )}
+
+      {findingDuplicates && <DuplicatesWizard onClose={() => setFindingDuplicates(false)} />}
 
       {merging && (
         <MergePeopleModal contacts={selectedContacts} onClose={() => setMerging(false)} onMerged={handleMerged} />
