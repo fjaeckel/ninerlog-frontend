@@ -102,12 +102,36 @@ describe('decimal logbook entry', () => {
     expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ flightTimeMethod:'manual', manualTotalTime:90, overridePicTime:66, overrideDualTime:24, simulatedInstrumentTime:30 });
     expect(create.mutateAsync.mock.calls[0][0].offBlockTime).toBeUndefined();
   });
-  it('accepts comma decimal hours and explicit zero credit', async () => {
+  it('accepts comma decimal hours for night and cross-country time and explicit zero credit', async () => {
     useAuthStore.getState().updateUser({ decimalSeparator:'comma' });
     renderForm(); fillRequired(); change(/^total flight time/i,'1,5'); change(/^pic(?: time)?$/i,'0');
+    change(/^night time/i, '0,5'); change(/^cross-country time/i, '1,5');
     submit(); await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
-    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({manualTotalTime:90,overridePicTime:0});
+    expect(create.mutateAsync.mock.calls[0][0]).toMatchObject({ manualTotalTime: 90, overridePicTime: 0, nightTime: 30, crossCountryTime: 90 });
     expect(create.mutateAsync.mock.calls[0][0]).not.toHaveProperty('overrideDualTime');
+  });
+  it('preserves the duration when switching between entered flight time and block time', () => {
+    renderForm();
+    change(/^night time/i, '0.5');
+    change(/flight time tracking method/i, 'block');
+    expect(screen.getByLabelText(/^night time/i)).toHaveValue(30);
+    change(/^night time/i, '90');
+    change(/flight time tracking method/i, 'manual');
+    expect(screen.getByLabelText(/^night time/i)).toHaveValue('1.5');
+  });
+  it('shows saved night and cross-country minutes as decimal hours and saves edits in minutes', async () => {
+    vi.spyOn(flights, 'useFlight').mockReturnValue({ data: {
+      ...existing, flightTimeMethod: 'manual', manualTotalTime: 138, totalTime: 138,
+      hobbsStartTenths: undefined, hobbsEndTenths: undefined,
+      nightTime: 30, nightTimeOverride: true, crossCountryTime: 138, crossCountryTimeOverride: true,
+    } } as never);
+    renderForm('f1');
+    expect(screen.getByLabelText(/^night time/i)).toHaveValue('0.5');
+    expect(screen.getByLabelText(/^cross-country time/i)).toHaveValue('2.3');
+    change(/^night time/i, '1.2'); change(/^cross-country time/i, '');
+    submit();
+    await waitFor(() => expect(update.mutateAsync).toHaveBeenCalledOnce());
+    expect(update.mutateAsync.mock.calls[0][0].data).toMatchObject({ nightTime: 72, crossCountryTime: null });
   });
   it('focus and blur preserve an existing 83-minute duration exactly', async () => {
     vi.spyOn(flights,'useFlight').mockReturnValue({data:{...existing,flightTimeMethod:'manual',manualTotalTime:83,totalTime:83,hobbsStartTenths:undefined,hobbsEndTenths:undefined,picTime:66,picTimeOverride:true}} as never);

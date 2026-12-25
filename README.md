@@ -153,10 +153,11 @@ form can change the method for one flight. Changing the default leaves existing 
 
 A Hobbs difference or entered total is at most 24 hours.
 
-Only the entered total and the PIC and dual received credits follow the Time Display preference:
-with decimal display they take decimal hours (dot or comma), so 1.5 is saved as 90 minutes and
-.4 as 24; with hours-and-minutes display they take whole minutes. Every other duration field,
-such as night, IFR, simulated instrument or PICUS time, stays in whole minutes.
+The entered total and the PIC and dual received credits follow the Time Display preference.
+With **Entered flight time**, night and cross-country time also follow this preference.
+Decimal display accepts hours with a dot or comma, so 1.5 is saved as 90 minutes and .4 as
+24 minutes. Hours-and-minutes display takes whole minutes. Other durations such as IFR,
+simulated instrument and PICUS time stay in whole minutes.
 
 PIC and dual received are independent credits. A blank field is calculated from the crew, an
 explicit zero stays zero, and Reset to auto restores calculation. Each credit fits within the
