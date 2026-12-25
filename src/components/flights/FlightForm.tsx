@@ -474,10 +474,13 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
     return {};
   };
 
-  const isCreditField = (field: OverrideTimeField) => field === 'picTime' || field === 'dualTime';
+  const decimalNightAndCrossCountry = flightTimeMethod === 'manual' && fmt === 'decimal';
+  const usesDurationInput = (field: OverrideField) =>
+    field === 'picTime' || field === 'dualTime' ||
+    (decimalNightAndCrossCountry && (field === 'nightTime' || field === 'crossCountryTime'));
 
   const overrideTimeHelper = (field: OverrideTimeField, autoHint: string) => {
-    if (!isCreditField(field)) {
+    if (!usesDurationInput(field)) {
       if (watch(field) !== undefined) return t('form.minutesEntered');
       if (isEditing && existingFlight && !existingFlight[`${field}Override`]) {
         return t('form.minutesAutoValue', { value: formatDuration(existingFlight[field] ?? 0, fmt) });
@@ -494,7 +497,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   const overrideTimeInput = (field: OverrideTimeField, label: string, autoHint: string) => (
     <div>
       <label htmlFor={field} className="form-label">{label}</label>
-      {isCreditField(field) ? (
+      {usesDurationInput(field) ? (
         <Controller name={field} control={control} render={({ field: input }) => (
           <DurationInput id={field} value={input.value} onChange={input.onChange}
             onEmpty={() => input.onChange(undefined)} onBlur={input.onBlur} inputRef={input.ref}
@@ -771,7 +774,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   const overrideError = (field: (typeof OVERRIDE_FORM_FIELDS)[number]) => {
     const message = errors[field]?.message;
     if (!message) return null;
-    if ((field === 'picTime' || field === 'dualTime') && durationEntryInvalid(getValues(field))) return null;
+    if (usesDurationInput(field) && durationEntryInvalid(getValues(field))) return null;
     return <p className="form-error">{numberMessage(message)}</p>;
   };
 
@@ -1398,8 +1401,8 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
       <fieldset>
         <legend className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">{t('form.nightAndCrossCountry')}</legend>
         <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
-          {overrideTimeInput('nightTime', t('fields.nightTime'), t('form.minutesAutoNight'))}
-          {overrideTimeInput('crossCountryTime', t('fields.crossCountryTime'), t('form.minutesAutoCrossCountry'))}
+          {overrideTimeInput('nightTime', t('fields.nightTime'), t(decimalNightAndCrossCountry ? 'form.hoursAutoNight' : 'form.minutesAutoNight'))}
+          {overrideTimeInput('crossCountryTime', t('fields.crossCountryTime'), t(decimalNightAndCrossCountry ? 'form.hoursAutoCrossCountry' : 'form.minutesAutoCrossCountry'))}
         </div>
       </fieldset>
       )}
