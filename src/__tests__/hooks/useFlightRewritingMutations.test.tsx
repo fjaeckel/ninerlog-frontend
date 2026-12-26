@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
-import { useUpdateContact, useDeleteContact, useCreateContact } from '../../hooks/useContacts';
+import { useUpdateContact, useDeleteContact, useCreateContact, useMergeContacts } from '../../hooks/useContacts';
 import { useUpdateAircraft, useCreateAircraft } from '../../hooks/useAircraft';
 import { FLIGHT_DEPENDENT_QUERY_KEYS } from '../../hooks/invalidation';
 
@@ -56,6 +56,22 @@ describe('contact and aircraft mutations that rewrite flights', () => {
 
     await result.current.mutateAsync('c1');
 
+    expectFlightDependentInvalidated(invalidatedKeys());
+  });
+
+  it('contact merge invalidates contacts, analytics and every flight-dependent query', async () => {
+    POST.mockResolvedValue({ data: { contact: { id: 'c1', name: 'Hans Meier' } }, error: undefined });
+    const { wrapper, invalidatedKeys } = setup();
+    const { result } = renderHook(() => useMergeContacts(), { wrapper });
+
+    await result.current.mutateAsync({ targetId: 'c1', sourceIds: ['c2'], rewriteInstructorNames: true });
+
+    expect(POST).toHaveBeenCalledWith('/contacts/{contactId}/merge', {
+      params: { path: { contactId: 'c1' } },
+      body: { sourceIds: ['c2'], rewriteInstructorNames: true, dryRun: false },
+    });
+    expect(invalidatedKeys()).toContain(JSON.stringify(['contacts']));
+    expect(invalidatedKeys()).toContain(JSON.stringify(['analytics']));
     expectFlightDependentInvalidated(invalidatedKeys());
   });
 

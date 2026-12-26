@@ -1,4 +1,5 @@
 {
+  "tooManyAttempts": "Too many failed attempts. Please try again in 15 minutes.",
   "title": "Profile Settings",
   "tabs": {
     "preferences": "Preferences",
@@ -234,6 +235,9 @@
     "labelInput": "Label (optional)",
     "labelPlaceholder": "e.g. iPhone 15 — Face ID",
     "registerFailed": "Could not register passkey. Please try again.",
+    "codeInput": "2FA code or recovery code",
+    "codeRequired": "Enter a code from your authenticator app or a recovery code.",
+    "codeInvalid": "This code is not valid.",
     "deleteFailed": "Could not revoke passkey. Please try again."
   },
   "baseline": {

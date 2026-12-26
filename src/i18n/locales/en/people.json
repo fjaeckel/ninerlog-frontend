@@ -39,5 +39,53 @@
   "empty": {
     "title": "No people yet",
     "description": "People are created automatically when you add crew members to a flight, or add someone manually with “Add person”."
+  },
+  "merge": {
+    "select": "Merge",
+    "selectHint": "Select the entries that are the same person.",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "continue": "Continue",
+    "selectAria": "Select {{name}}",
+    "title": "Merge people",
+    "keepName": "Which name do you want to keep?",
+    "explain": "The other entries are deleted. Their email, phone and notes only fill in what is missing on the one you keep.",
+    "instructorNames": "Also change matching instructor names",
+    "instructorNamesHint": "Covers flights where the instructor was entered as text.",
+    "previewTitle": "What changes",
+    "previewLoading": "Checking your flights…",
+    "previewFailed": "The preview could not be loaded.",
+    "retry": "Try again",
+    "flights_one": "{{count}} flight is updated",
+    "flights_other": "{{count}} flights are updated",
+    "signed_one": "{{count}} signed flight keeps the name it was signed with",
+    "signed_other": "{{count}} signed flights keep the name they were signed with",
+    "irreversible": "A merge cannot be undone.",
+    "confirm": "Merge",
+    "merging": "Merging…",
+    "failed": "Failed to merge people.",
+    "done": "Merged into {{name}}."
+  },
+  "duplicates": {
+    "find": "Find duplicates",
+    "title": "Possible duplicates",
+    "loading": "Looking for similar names…",
+    "failed": "The search for duplicates failed.",
+    "offline": "You are offline. The search needs a connection.",
+    "none": "No likely duplicates found.",
+    "nothingLeft": "No more suggestions.",
+    "finished_one": "Done. {{count}} duplicate merged.",
+    "finished_other": "Done. {{count}} duplicates merged.",
+    "remaining_one": "{{count}} suggestion left",
+    "remaining_other": "{{count}} suggestions left",
+    "question": "Are “{{first}}” and “{{second}}” the same person?",
+    "differentPeople": "Different people",
+    "close": "Close",
+    "reason": {
+      "same_name": "The names only differ in how they are written.",
+      "initial": "One name uses an initial.",
+      "partial_name": "One name is part of the other.",
+      "similar_spelling": "The names differ by one letter or a swapped pair."
+    }
   }
 }

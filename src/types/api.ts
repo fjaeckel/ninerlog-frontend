@@ -437,6 +437,31 @@ export interface ContactCreate {
   notes?: string | null;
 }
 
+export interface ContactMergeRequest {
+  sourceIds: string[];
+  rewriteInstructorNames: boolean;
+}
+
+export type ContactMatchReason = 'same_name' | 'initial' | 'partial_name' | 'similar_spelling';
+
+/** Two contacts that may be the same person; `target` has the fuller name. */
+export interface ContactMergeSuggestion {
+  target: Contact;
+  source: Contact;
+  reason: ContactMatchReason;
+}
+
+export interface ContactMergeResult {
+  contact: Contact;
+  contactsMerged: number;
+  crewEntriesUpdated: number;
+  picNamesUpdated: number;
+  instructorNamesUpdated: number;
+  flightsUpdated: number;
+  signedFlightsSkipped: number;
+  dryRun: boolean;
+}
+
 // ============ Class Rating Types ============
 
 export type ClassType = 'SEP_LAND' | 'SEP_SEA' | 'MEP_LAND' | 'MEP_SEA' | 'SET_LAND' | 'SET_SEA' | 'TMG' | 'IR' | 'OTHER' | 'GLIDER' | 'ULTRALIGHT' | 'GYROPLANE';

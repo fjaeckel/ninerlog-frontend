@@ -385,6 +385,10 @@ export interface paths {
         /**
          * Begin passkey registration
          * @description Returns WebAuthn `PublicKeyCredentialCreationOptions` plus an opaque session id used to verify the attestation.
+         *
+         *     Requires the current password and, for an account with two-factor
+         *     authentication, a TOTP or recovery code. The account owner is mailed a
+         *     notice once the passkey is registered.
          */
         post: operations["webauthnRegisterOptions"];
         delete?: never;
@@ -2394,6 +2398,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contacts/merge-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest contacts to merge
+         * @description Returns pairs of contacts that look like the same person, the most
+         *     certain first, at most 500. Names are compared ignoring case, accents,
+         *     punctuation, academic titles and word order. Two contacts that were
+         *     crew on the same flight are never suggested.
+         *
+         *     Nothing is merged. Confirm a pair with
+         *     `POST /contacts/{contactId}/merge`, then ask again: a merge can settle
+         *     or change other pairs.
+         */
+        get: operations["listContactMergeSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contacts/{contactId}": {
         parameters: {
             query?: never;
@@ -2418,7 +2449,8 @@ export interface paths {
          *     reports how many crew entries were rewritten.
          *
          *     Renaming onto a name another contact already holds returns 409;
-         *     contacts are not merged implicitly.
+         *     contacts are not merged implicitly. Use
+         *     `POST /contacts/{contactId}/merge` to combine two people.
          */
         put: operations["updateContact"];
         post?: never;
@@ -2432,6 +2464,45 @@ export interface paths {
          *     allowed even for a contact referenced by signed flights.
          */
         delete: operations["deleteContact"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contacts/{contactId}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge contacts into one
+         * @description Merges the source contacts into the contact in the path, which keeps
+         *     its id and name. Everything happens in one transaction.
+         *
+         *     - Crew entries of each source are linked to the target and take its
+         *       name. Unlinked crew entries logged under a source's name are
+         *       included. An entry that then repeats the person in the same role on
+         *       the same flight is removed.
+         *     - A stored `picName` that is a source's name takes the target's name.
+         *     - Blank email, phone and notes on the target are filled from the
+         *       sources, in the order given. A value the target already has is never
+         *       overwritten.
+         *     - The sources are deleted and appear in `GET /sync/deletions`.
+         *
+         *     Flights carrying a completed instructor signature keep the crew, PIC and
+         *     instructor names they were signed with and are counted in
+         *     `signedFlightsSkipped`. Only the `contactId` of their crew entries
+         *     moves to the target.
+         *
+         *     With `dryRun` nothing is stored: the response shows the merged contact
+         *     and the counts the same request would produce.
+         */
+        post: operations["mergeContacts"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5759,6 +5830,52 @@ export interface components {
             phone?: string | null;
             notes?: string | null;
         };
+        ContactMergeRequest: {
+            /** @description Contacts to merge into the target and delete. Repeated ids count once. */
+            sourceIds: string[];
+            /**
+             * @description Also rewrite the free-text `instructorName` of unsigned flights
+             *     that matches a source's name, ignoring case and surrounding
+             *     whitespace.
+             * @default false
+             */
+            rewriteInstructorNames: boolean;
+            /**
+             * @description Report the outcome without storing anything.
+             * @default false
+             */
+            dryRun: boolean;
+        };
+        ContactMergeSuggestion: {
+            /** @description The contact with the fuller name, suggested to be kept */
+            target: components["schemas"]["Contact"];
+            /** @description The contact suggested to be merged into the target */
+            source: components["schemas"]["Contact"];
+            /**
+             * @description Why the pair is suggested: the names are the same apart from their
+             *     notation, one abbreviates a name to its initial, one is part of the
+             *     other, or one word differs by a single typing error.
+             * @enum {string}
+             */
+            reason: "same_name" | "initial" | "partial_name" | "similar_spelling";
+        };
+        ContactMergeResult: {
+            contact: components["schemas"]["Contact"];
+            /** @description Number of source contacts merged and deleted */
+            contactsMerged: number;
+            /** @description Number of crew entries on unsigned flights moved to the target */
+            crewEntriesUpdated: number;
+            /** @description Number of flights whose `picName` was rewritten */
+            picNamesUpdated: number;
+            /** @description Number of flights whose `instructorName` was rewritten */
+            instructorNamesUpdated: number;
+            /** @description Number of distinct unsigned flights changed */
+            flightsUpdated: number;
+            /** @description Number of signed flights that keep a source's name */
+            signedFlightsSkipped: number;
+            /** @description Whether this is a preview and nothing was stored */
+            dryRun: boolean;
+        };
         CurrencyStatusResponse: {
             /** @description Tier 1: Rating/license currency — determines whether the pilot can fly at all in each class */
             ratings: components["schemas"]["ClassRatingCurrency"][];
@@ -8814,6 +8931,15 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description Too many wrong passwords or two-factor codes, so confirming a change is locked for 15 minutes, or the request rate limit was reached. The session is untouched. */
+        ReauthLocked: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /**
          * @description Either the session was refused (`code: session_invalid`, as for any
          *     authenticated request) or the password in the request body was wrong
@@ -9579,6 +9705,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["CredentialRejected"];
+            429: components["responses"]["ReauthLocked"];
             503: components["responses"]["LocalAuthDisabled"];
         };
     };
@@ -9687,7 +9814,19 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: password
+                     * @description The user's current password
+                     */
+                    currentPassword: string;
+                    /** @description TOTP code or an unused recovery code. Required when the account has two-factor authentication enabled. */
+                    twoFactorCode?: string;
+                };
+            };
+        };
         responses: {
             /** @description Registration options */
             200: {
@@ -9698,7 +9837,17 @@ export interface operations {
                     "application/json": components["schemas"]["WebAuthnRegistrationOptions"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
+            400: components["responses"]["BadRequest"];
+            /** @description The session was refused (`session_invalid`), the password was wrong (`invalid_credentials`), or the second factor is missing (`two_factor_required`) or wrong (`invalid_two_factor_code`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["ReauthLocked"];
             /** @description Passkeys are unavailable: either WEBAUTHN_RP_ID is unset, or the server runs in OIDC mode, where all local credential methods are switched off. */
             503: {
                 headers: {
@@ -9990,6 +10139,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["CredentialRejected"];
+            429: components["responses"]["ReauthLocked"];
             503: components["responses"]["LocalAuthDisabled"];
         };
     };
@@ -10090,6 +10240,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["CredentialRejected"];
+            429: components["responses"]["ReauthLocked"];
         };
     };
     updateCurrentUser: {
@@ -10170,6 +10321,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["CredentialRejected"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["ReauthLocked"];
         };
     };
     getNotificationPreferences: {
@@ -13370,6 +13522,27 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    listContactMergeSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pairs that may be the same person */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactMergeSuggestion"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
     getContact: {
         parameters: {
             query?: never;
@@ -13444,6 +13617,36 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    mergeContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The contact to keep */
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactMergeRequest"];
+            };
+        };
+        responses: {
+            /** @description Contacts merged, or the preview of a merge when `dryRun` is set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactMergeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
