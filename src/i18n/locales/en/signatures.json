@@ -90,7 +90,8 @@
     "submitting": "Submitting...",
     "signatureRequired": "Please draw a signature before submitting.",
     "flightChanged": "The flight was changed after this page was opened. Reload to see the current entry before signing.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "dataNotice": "Your name, certificate number and signature are stored in the pilot's logbook together with the time, your IP address and browser. They stay there as long as the pilot keeps the flight."
   },
   "audit": {
     "title": "Signature history",

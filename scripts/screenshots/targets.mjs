@@ -15,7 +15,7 @@
  *
  * Add a target whenever you add a screen.
  */
-import { analytics, contacts, currency, flightRevisions, flights, licenses, logbookMode, logbookModeOff, logbookModeOffRequired } from './fixtures.mjs';
+import { analytics, contacts, currency, flightRevisions, flights, legalOverviewPublished, legalStatusFirst, legalStatusUpdate, licenses, logbookMode, logbookModeOff, logbookModeOffRequired } from './fixtures.mjs';
 
 const signInfo = {
   status: 'pending', flightDate: '2026-08-12', aircraftReg: 'D-EABC', aircraftType: 'C172',
@@ -1072,6 +1072,21 @@ export const TARGETS = [
     },
     act: signAndSubmit,
   },
+  { name: 'your-data', path: '/your-data' },
+  { name: 'your-data-legal', path: '/your-data', routes: { '/legal': legalOverviewPublished } },
+  { name: 'legal-first', path: '/dashboard', routes: { '/users/me/legal': legalStatusFirst } },
+  { name: 'legal-update', path: '/dashboard', routes: { '/users/me/legal': legalStatusUpdate } },
+  {
+    name: 'legal-update-unticked',
+    path: '/dashboard',
+    routes: { '/users/me/legal': legalStatusUpdate },
+    act: async (page) => {
+      await page.getByRole('button', { name: /continue to my logbook|weiter zu meinem flugbuch/i }).click();
+    },
+  },
+  { name: 'legal-document', path: '/legal/terms', anonymous: true, routes: { '/legal': legalOverviewPublished } },
+  { name: 'auth-login-legal', path: '/login', anonymous: true, routes: { '/legal': legalOverviewPublished } },
+  { name: 'auth-register-legal', path: '/register', anonymous: true, routes: { '/legal': legalOverviewPublished } },
   { name: 'auth-login', path: '/login', anonymous: true },
   {
     name: 'auth-login-unexpected',

@@ -205,6 +205,12 @@ export function httpStatusOf(error: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
+/** Fired on `window` when a request is refused because a legal document is not accepted yet. */
+export const LEGAL_ACCEPTANCE_REQUIRED_EVENT = 'ninerlog:legal-acceptance-required';
+
+/** The `code` of that refusal. The session behind it stays valid. */
+export const LEGAL_ACCEPTANCE_REQUIRED = 'legal_acceptance_required';
+
 // Stamp the HTTP status onto error bodies.
 apiClient.use({
   async onResponse({ response }) {
@@ -216,6 +222,14 @@ apiClient.use({
     } catch {
       // Non-JSON body.
       body = undefined;
+    }
+
+    if (
+      response.status === 403 &&
+      (body as { code?: unknown } | undefined)?.code === LEGAL_ACCEPTANCE_REQUIRED &&
+      typeof window !== 'undefined'
+    ) {
+      window.dispatchEvent(new Event(LEGAL_ACCEPTANCE_REQUIRED_EVENT));
     }
 
     // Augment plain JSON objects only.

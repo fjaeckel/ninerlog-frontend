@@ -889,6 +889,22 @@ function ConfigTab() {
         : <span className="text-amber-600 dark:text-amber-400 font-medium">{t('admin.config.notConfigured')}</span>,
     },
     {
+      label: t('admin.config.legalDocuments'),
+      value: data.legalDocuments === undefined
+        ? <span className="text-slate-500 dark:text-slate-400">{'—'}</span>
+        : data.legalDocuments.length === 0
+          ? <span className="text-slate-500 dark:text-slate-400">{t('admin.config.legalDocumentsNone')}</span>
+          : (
+            <span className="font-mono text-xs">
+              {data.legalDocuments.map((d) => `${d.type} ${d.version}`).join(', ')}
+            </span>
+          ),
+    },
+    {
+      label: t('admin.config.legalAcceptancePending'),
+      value: data.legalAcceptancePending ?? <span className="text-slate-500 dark:text-slate-400">{'—'}</span>,
+    },
+    {
       label: t('admin.config.adminCount'),
       value: data.adminCount ?? <span className="text-slate-500 dark:text-slate-400">{'—'}</span>,
     },

@@ -1,0 +1,125 @@
+{
+  "documents": {
+    "terms": "Nutzungsbedingungen",
+    "privacy": "Datenschutzerklärung"
+  },
+  "links": {
+    "label": "Rechtliche Dokumente"
+  },
+  "version": "Gültig seit {{version}}",
+  "otherVersions": "Fassung",
+  "back": "Zurück zu NinerLog",
+  "loading": "Wird geladen…",
+  "loadFailed": "Dieses Dokument konnte nicht geladen werden. Bitte versuche es erneut.",
+  "notPublished": "Dieser Server hat dieses Dokument nicht veröffentlicht.",
+  "showFullText": "Vollständigen Text anzeigen",
+  "hideFullText": "Vollständigen Text ausblenden",
+  "changes": {
+    "title": "Was sich geändert hat",
+    "since": "Verglichen mit der Fassung vom {{previous}}",
+    "none": "Der Wortlaut dieser Sprachfassung hat sich nicht geändert.",
+    "added": "Neu",
+    "removed": "Entfernt",
+    "changed": "Umformuliert"
+  },
+  "accept": {
+    "legend": "Nutzungsbedingungen und Datenschutzerklärung",
+    "terms": "Ich akzeptiere die <doc>Nutzungsbedingungen</doc>.",
+    "termsRequired": "Bitte akzeptiere die Nutzungsbedingungen, um fortzufahren.",
+    "privacy": "Ich habe die <doc>Datenschutzerklärung</doc> gelesen.",
+    "privacyRequired": "Bitte bestätige, dass du die Datenschutzerklärung gelesen hast.",
+    "privacyNote": "Damit bestätigst du, dass du informiert wurdest. Das ist keine Einwilligung in die Datenverarbeitung und schränkt deine Rechte nicht ein."
+  },
+  "gate": {
+    "title": "Bevor es weitergeht",
+    "titleUpdate": "Es hat sich etwas geändert",
+    "intro": "Bitte lies diese Dokumente. Sobald du sie bestätigt hast, kannst du dein Flugbuch nutzen.",
+    "introUpdate": "Seit deiner letzten Bestätigung gibt es eine neue Fassung. Hier siehst du nur die Änderungen; der vollständige Text ist einen Klick entfernt.",
+    "versionChange": "Gültig seit {{version}}. Zuletzt hast du die Fassung vom {{previous}} bestätigt.",
+    "continue": "Weiter zu meinem Flugbuch",
+    "saving": "Wird gespeichert…",
+    "outdated": "Gerade ist eine neuere Fassung in Kraft getreten. Bitte lies sie und bestätige erneut.",
+    "failed": "Deine Bestätigung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+    "declineTitle": "Du möchtest noch nicht bestätigen?",
+    "declineBody": "Du kannst trotzdem alle deine Daten herunterladen, dich abmelden oder dein Konto löschen.",
+    "export": "Meine Daten herunterladen",
+    "exporting": "Wird heruntergeladen…",
+    "exportFailed": "Der Download ist fehlgeschlagen. Bitte versuche es erneut."
+  },
+  "data": {
+    "title": "Deine Daten",
+    "subtitle": "Was gespeichert ist, wo, wie lange, und wie du deine eigene Kopie behältst",
+    "copyTitle": "Behalte deine eigene Kopie",
+    "copyIntro": "Erstelle regelmäßig eine Kopie, vor allem nach vielen Flügen. Nur sie ist von diesem Server unabhängig.",
+    "colCopy": "Kopie",
+    "colContains": "Was darin ist",
+    "colRestore": "Wiederherstellbar?",
+    "copies": {
+      "json": {
+        "name": "Vollständige Sicherung (JSON)",
+        "contains": "Flüge, Luftfahrzeuge, Lizenzen, Berechtigungen, Nachweise, Personen, eigene Regeln und Berichte, Änderungsverlauf. Angehängte Dateien und Lehrer-Unterschriften sind nicht enthalten.",
+        "restore": "Ja, auf jedem NinerLog-Server, auch auf deinem eigenen."
+      },
+      "cloud": {
+        "name": "Automatische Sicherung",
+        "contains": "Dieselbe vollständige Sicherung, täglich, wöchentlich oder monatlich in einen Speicher deiner Wahl (S3, SFTP oder WebDAV).",
+        "restore": "Ja, wie die vollständige Sicherung.",
+        "off": "Vom Betreiber dieses Servers nicht eingeschaltet."
+      },
+      "csv": {
+        "name": "Tabelle (CSV)",
+        "contains": "Deine Flüge als Tabelle.",
+        "restore": "Flüge lassen sich hier oder in anderen Flugbüchern wieder importieren."
+      },
+      "pdf": {
+        "name": "Druckbares Flugbuch (PDF)",
+        "contains": "Deine Flüge im EASA- oder FAA-Layout, zum Ausdrucken, Unterschreiben und Abheften.",
+        "restore": "Nein. Es ist dein Nachweis auf Papier."
+      },
+      "files": {
+        "name": "Angehängte Dateien",
+        "contains": "Scans und PDFs an Lizenzen und Nachweisen.",
+        "restore": "Lade sie einzeln herunter und bewahre die Originale auf."
+      }
+    },
+    "goExport": "Zum Export",
+    "goBackups": "Automatische Sicherung einrichten",
+    "goImport": "Sicherung wiederherstellen",
+    "ownDuty": "Für deine Flugaufzeichnungen bleibst du selbst verantwortlich. Verlangt eine Behörde sie, musst du sie vorlegen können, auch wenn dieser Server nicht erreichbar ist.",
+    "whereTitle": "Wo sie gespeichert sind",
+    "whereServer": "Auf diesem Server",
+    "whereServerBody": "Dein Konto und dein Flugbuch liegen in der Datenbank dieses NinerLog-Servers, den sein Betreiber verwaltet.",
+    "whereDevice": "Auf diesem Gerät",
+    "whereDeviceBody": "Deine Anmeldung, Anzeigeeinstellungen und noch nicht gesendete Quick-Log-Einträge liegen in diesem Browser. Beim Abmelden werden Anmeldung und nicht gesendete Einträge entfernt. Es werden keine Tracking-Cookies gesetzt.",
+    "whereOwn": "In einem Speicher deiner Wahl",
+    "whereOwnBody": "Nur wenn du eine automatische Sicherung einrichtest. Die Kopien dort gehören dir, und nur du kannst sie löschen.",
+    "whereOthers": "Bei anderen",
+    "whereOthersBody": "Karten werden von OpenStreetMap geladen; dort sind deine IP-Adresse und der angezeigte Ausschnitt sichtbar. E-Mails laufen über den Mailserver des Betreibers. Sonst lädt diese App nichts von Dritten.",
+    "keepTitle": "Wie lange sie bleiben",
+    "colData": "Daten",
+    "colPeriod": "Aufbewahrt",
+    "keep": {
+      "account": "Konto: Name, E-Mail-Adresse, Passwort (nur als Hash), Einstellungen, Passkeys",
+      "untilAccount": "Bis du dein Konto löschst",
+      "logbook": "Flugbuch: Flüge, Luftfahrzeuge, Lizenzen, Nachweise, Dateien, Personen, Unterschriften, Änderungsverlauf",
+      "untilDeleted": "Bis du sie oder dein Konto löschst",
+      "sessions": "Angemeldete Geräte: IP-Adresse, Browser, Zeiten",
+      "sessionsPeriod": "Solange angemeldet, danach {{duration}}",
+      "emails": "Protokoll der an dich gesendeten E-Mails: Adresse, Art, Ergebnis",
+      "markers": "Vermerk, dass ein Eintrag gelöscht wurde, ohne dessen Inhalt, damit auch deine anderen Geräte ihn löschen",
+      "unverified": "Konten, deren E-Mail-Adresse nie bestätigt wurde",
+      "acceptances": "Welche Fassungen der Nutzungsbedingungen und der Datenschutzerklärung du wann bestätigt hast",
+      "operator": "Server-Protokolle und Kopien der Datenbank, die der Betreiber anlegt",
+      "operatorPeriod": "Legt der Betreiber fest",
+      "operatorPolicy": "Legt der Betreiber fest, siehe <doc>Datenschutzerklärung</doc>"
+    },
+    "hours_one": "{{count}} Stunde",
+    "hours_other": "{{count}} Stunden",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "retentionFailed": "Die Fristen dieses Servers konnten nicht geladen werden.",
+    "controlTitle": "Deine Kontrolle darüber",
+    "controlBody": "Du kannst alles in der App einsehen und korrigieren, alles mitnehmen und jederzeit einzelne Einträge, alle Flüge, alle Daten oder dein Konto löschen.",
+    "goSecurity": "Geräte, Daten und Konto"
+  }
+}

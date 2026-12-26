@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient } from '../api/client';
+import { apiClient, LEGAL_ACCEPTANCE_REQUIRED } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
 import type { components } from '../api/schema';
+import { extractApiCode } from '../lib/errors';
 import {
   loadQuickLogQueue,
   saveQuickLogQueue,
@@ -100,8 +101,8 @@ export const useDiscardFlightSession = () => {
 
 /**
  * Replays the signed-in account's offline-queued taps in order. Server-rejected
- * (4xx) events are dropped. Stops at the first network failure and keeps the
- * remainder queued.
+ * (4xx) events are dropped. Stops at the first network failure, or when a legal
+ * document has to be accepted first, and keeps the remainder queued.
  */
 export async function flushQuickLogQueue(): Promise<number> {
   const userId = useAuthStore.getState().user?.id;
@@ -112,7 +113,8 @@ export async function flushQuickLogQueue(): Promise<number> {
   let sent = 0;
   for (const event of queue) {
     try {
-      await apiClient.POST('/flight-sessions/current/events', { body: event });
+      const { error } = await apiClient.POST('/flight-sessions/current/events', { body: event });
+      if (extractApiCode(error) === LEGAL_ACCEPTANCE_REQUIRED) break;
       sent++;
     } catch {
       break; // still offline

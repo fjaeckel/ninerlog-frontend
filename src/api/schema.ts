@@ -571,6 +571,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/legal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Legal documents in effect and how long the server keeps data
+         * @description Public. Lists the operator's terms of service and privacy policy in their
+         *     current versions, and the retention periods this server applies on its own.
+         *     `documents` is empty on a server whose operator publishes none; nothing has
+         *     to be accepted there.
+         *
+         *     A version is a date and takes effect at 00:00 UTC on that date.
+         */
+        get: operations["getLegalOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/legal/{documentType}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one legal document
+         * @description Public. Returns the Markdown text of a document: the current version, or the
+         *     one named by `version`. Falls back to English, then to any available
+         *     language, when the requested language has no text.
+         */
+        get: operations["getLegalDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/legal/{documentType}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What changed between two versions of a legal document
+         * @description Public. Lists every heading, paragraph, list item and table row that differs
+         *     between `from` and `to`, with the words added and removed. Versions between
+         *     the two are skipped, so a user who missed several sees one comparison
+         *     against the version they last accepted.
+         */
+        get: operations["getLegalDocumentChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/legal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which current legal documents the user has accepted
+         * @description While `acceptanceRequired` is true, every authenticated operation answers
+         *     `403` with `code: legal_acceptance_required`, except this path, `/auth/*`,
+         *     reading and deleting the account (`GET` and `DELETE /users/me`), exporting
+         *     and deleting its data (`GET` and `DELETE /users/me/data`), and
+         *     `GET /exports/*`.
+         */
+        get: operations["getMyLegalStatus"];
+        put?: never;
+        /**
+         * Accept current legal documents
+         * @description Records the version of each named document, with the time. Accepting a
+         *     version again changes nothing. Answers `409` with
+         *     `code: legal_version_outdated`, recording nothing, when a named version is
+         *     not the current one; fetch the status again and show the newer text.
+         */
+        post: operations["acceptLegalDocuments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/me": {
         parameters: {
             query?: never;
@@ -3631,6 +3732,114 @@ export interface components {
             expiresAt: string;
             /** @description Whether this is the session making the request */
             current: boolean;
+        };
+        /**
+         * @description Terms of service or privacy policy
+         * @enum {string}
+         */
+        LegalDocumentType: "terms" | "privacy";
+        LegalDocumentRef: {
+            type: components["schemas"]["LegalDocumentType"];
+            /** @example 2027-01-31 */
+            version: string;
+        };
+        LegalOverview: {
+            /** @description Current version of each published document; empty when there is none */
+            documents: components["schemas"]["LegalDocumentRef"][];
+            retention: components["schemas"]["DataRetention"];
+        };
+        /** @description Periods after which the server deletes records from its database on its own. Server logs, mail server logs and database backups are outside the server's control and not covered. */
+        DataRetention: {
+            /**
+             * @description How long an ended sign-in session, with its IP address and browser, is kept
+             * @example 24
+             */
+            endedSessionHours: number;
+            /**
+             * @description How long the record of a sent email is kept
+             * @example 24
+             */
+            emailEventHours: number;
+            /**
+             * @description How long the ID of a deleted flight, aircraft, contact, credential or licence is kept so other devices can remove it too
+             * @example 90
+             */
+            deletionMarkerDays: number;
+            /**
+             * @description Age at which an account whose email address was never confirmed is deleted. Absent when the server does not do this.
+             * @example 30
+             */
+            unverifiedAccountDays?: number;
+        };
+        LegalDocument: {
+            type: components["schemas"]["LegalDocumentType"];
+            /** @example 2027-01-31 */
+            version: string;
+            /**
+             * @description Language of the returned text
+             * @example en
+             */
+            language: string;
+            /** @example Privacy Policy */
+            title: string;
+            markdown: string;
+            /** @description Every version published so far, oldest first */
+            versions: string[];
+        };
+        LegalDocumentChanges: {
+            type: components["schemas"]["LegalDocumentType"];
+            /** @example 2027-01-31 */
+            from: string;
+            /** @example 2027-06-01 */
+            to: string;
+            /**
+             * @description Language of the compared texts
+             * @example en
+             */
+            language: string;
+            /** @description Empty when the texts differ in layout only */
+            changes: components["schemas"]["LegalChange"][];
+        };
+        LegalChange: {
+            /**
+             * @description Whether the block is new, gone, or reworded
+             * @enum {string}
+             */
+            kind: "added" | "removed" | "changed";
+            /** @description Heading the block stands under; may be empty */
+            section: string;
+            /** @description The block as plain text, in runs. Concatenate them without separators. */
+            segments: components["schemas"]["LegalChangeSegment"][];
+        };
+        LegalChangeSegment: {
+            /** @enum {string} */
+            kind: "equal" | "added" | "removed";
+            text: string;
+        };
+        LegalStatus: {
+            /** @description Whether a current document is not accepted yet */
+            acceptanceRequired: boolean;
+            documents: components["schemas"]["LegalDocumentStatus"][];
+        };
+        LegalDocumentStatus: {
+            type: components["schemas"]["LegalDocumentType"];
+            /**
+             * @description The current version
+             * @example 2027-06-01
+             */
+            version: string;
+            /** @description Whether the user accepted the current version */
+            accepted: boolean;
+            /**
+             * Format: date-time
+             * @description When the current version was accepted; absent until then
+             */
+            acceptedAt?: string;
+            /**
+             * @description The version the user accepted last, when it is not the current one. Pass it as `from` to `GET /legal/{documentType}/changes`.
+             * @example 2027-01-31
+             */
+            previousVersion?: string;
         };
         /** @description The sign-in methods this server offers. Exactly one authentication mode is active; the flags below are all derived from it and from what the operator has configured. */
         AuthProviders: {
@@ -7571,6 +7780,10 @@ export interface components {
             documentFilesEnabled?: boolean;
             /** @description Whether self-service registration is accepted: REGISTRATION_ENABLED is not "false" and the server is not in OIDC mode. */
             registrationEnabled?: boolean;
+            /** @description Current legal documents users must accept (LEGAL_DOCS_PATH); empty when none is published */
+            legalDocuments?: components["schemas"]["LegalDocumentRef"][];
+            /** @description Accounts that have not accepted every current legal document. Absent when none is published or it could not be counted. */
+            legalAcceptancePending?: number;
             /**
              * @description Whether unverified accounts are reminded and then deleted. Requires
              *     SMTP to be configured; without it, registration marks accounts
@@ -8875,6 +9088,12 @@ export interface components {
              *
              *     `POST /auth/register` adds `registration_disabled` (403) — the operator
              *     switched self-service registration off.
+             *
+             *     Any authenticated operation can answer `legal_acceptance_required` (403)
+             *     until the user has accepted the current legal documents; see
+             *     `GET /users/me/legal`. The session stays valid. `POST /auth/register`
+             *     answers it when `acceptedDocuments` is missing or outdated, and
+             *     `POST /users/me/legal` answers `legal_version_outdated` (409).
              * @example email_not_verified
              */
             code?: string;
@@ -9131,6 +9350,10 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Which document */
+        LegalDocumentTypeParam: components["schemas"]["LegalDocumentType"];
+        /** @description Preferred language of the text; English when omitted */
+        LegalLanguageParam: "en" | "de";
         /** @description Licence privilege UUID */
         PrivilegeId: string;
         /** @description License UUID */
@@ -9358,6 +9581,8 @@ export interface operations {
                      * @enum {string}
                      */
                     preferredLocale?: "en" | "de";
+                    /** @description The legal documents the user accepted on the form. Must name the current version of every document listed by `GET /legal`; not needed when that list is empty. */
+                    acceptedDocuments?: components["schemas"]["LegalDocumentRef"][];
                 };
             };
         };
@@ -9372,7 +9597,11 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
-            /** @description Self-service registration is switched off on this server (`code` = `registration_disabled`) */
+            /**
+             * @description Self-service registration is switched off on this server
+             *     (`code` = `registration_disabled`), or `acceptedDocuments` does not cover
+             *     the current legal documents (`code` = `legal_acceptance_required`)
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10184,6 +10413,136 @@ export interface operations {
                 };
             };
             503: components["responses"]["LocalAuthDisabled"];
+        };
+    };
+    getLegalOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current documents and retention periods */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalOverview"];
+                };
+            };
+        };
+    };
+    getLegalDocument: {
+        parameters: {
+            query?: {
+                /** @description The version to read; the current one when omitted */
+                version?: string;
+                /** @description Preferred language of the text; English when omitted */
+                language?: components["parameters"]["LegalLanguageParam"];
+            };
+            header?: never;
+            path: {
+                /** @description Which document */
+                documentType: components["parameters"]["LegalDocumentTypeParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocument"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getLegalDocumentChanges: {
+        parameters: {
+            query: {
+                /** @description The older version */
+                from: string;
+                /** @description The newer version; the current one when omitted */
+                to?: string;
+                /** @description Preferred language of the text; English when omitted */
+                language?: components["parameters"]["LegalLanguageParam"];
+            };
+            header?: never;
+            path: {
+                /** @description Which document */
+                documentType: components["parameters"]["LegalDocumentTypeParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The changes, in reading order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocumentChanges"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getMyLegalStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acceptance status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    acceptLegalDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    documents: components["schemas"]["LegalDocumentRef"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Acceptance status after recording */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalStatus"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     getCurrentUser: {

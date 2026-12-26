@@ -181,8 +181,20 @@ function restoreErrorFrom(status: number, body: unknown): RestoreError {
   return new RestoreError('generic', message, status);
 }
 
+/** The file's text, unpacked when it is a gzip file as written by cloud backups. */
+async function readBackupFile(file: File): Promise<string> {
+  const [first, second] = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  if (first !== 0x1f || second !== 0x8b) return file.text();
+  try {
+    return await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  } catch {
+    throw new RestoreError('invalid_json', '');
+  }
+}
+
 /**
- * Restore a NinerLog JSON backup (as produced by `GET /users/me/data`) via
+ * Restore a NinerLog JSON backup (as produced by `GET /users/me/data`
+ * or a cloud backup) via
  * `POST /users/me/data`.
  *
  * `mode: 'restore'` (default) needs an empty account; `mode: 'replace'` wipes
@@ -193,7 +205,7 @@ export const useRestoreJSON = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ file, mode = 'restore' }: { file: File; mode?: RestoreMode }): Promise<ImportJSONResult> => {
-      const text = await file.text();
+      const text = await readBackupFile(file);
       let parsed: unknown;
       try {
         parsed = JSON.parse(text);

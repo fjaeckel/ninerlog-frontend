@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, Link, NavLink, useNavigate } from 'react-router';
 import {
   LayoutDashboard, Plane, FileText, PlaneTakeoff, BarChart3, Map,
-  Award, User, Users, Upload, Download, Shield, LogOut, Menu, Plus, ShieldCheck, HelpCircle, Bug, ExternalLink, Timer
+  Award, User, Users, Upload, Download, Shield, LogOut, Menu, Plus, ShieldCheck, HelpCircle, Bug, ExternalLink, Timer, Database
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLogout } from '../../hooks/useAuth';
@@ -159,6 +159,7 @@ export default function Layout() {
           <SidebarItem to="/map" label={t('nav:map')} icon={<Map className="w-5 h-5" />} />
           <SidebarItem to="/import" label={t('nav:import')} icon={<Upload className="w-5 h-5" />} />
           <SidebarItem to="/export" label={t('nav:export')} icon={<Download className="w-5 h-5" />} />
+          <SidebarItem to="/your-data" label={t('nav:yourData')} icon={<Database className="w-5 h-5" />} />
         </nav>
         <div className="border-t border-slate-200 dark:border-slate-800 p-3 space-y-0.5">
           {user?.isAdmin && (
@@ -244,6 +245,7 @@ export default function Layout() {
               <MoreMenuGroup label={t('nav:sectionData')} />
               <MoreMenuItem to="/import" label={t('nav:import')} icon={<Upload className="w-5 h-5" />} onClick={() => setShowMoreMenu(false)} />
               <MoreMenuItem to="/export" label={t('nav:export')} icon={<Download className="w-5 h-5" />} onClick={() => setShowMoreMenu(false)} />
+              <MoreMenuItem to="/your-data" label={t('nav:yourData')} icon={<Database className="w-5 h-5" />} onClick={() => setShowMoreMenu(false)} />
               <MoreMenuItem to="/map" label={t('nav:map')} icon={<Map className="w-5 h-5" />} onClick={() => setShowMoreMenu(false)} />
 
               <MoreMenuGroup label={t('nav:sectionLogbook')} />

@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import RegisterPage from '../../pages/auth/RegisterPage';
 import * as useAuthHook from '../../hooks/useAuth';
+import * as useLegalHook from '../../hooks/useLegal';
 import i18n from '../../i18n';
 
 const mockNavigate = vi.fn();
@@ -62,6 +63,7 @@ describe('RegisterPage', () => {
     vi.spyOn(useAuthHook, 'useRegister').mockReturnValue(mockRegister as any);
     vi.spyOn(useAuthHook, 'useResendVerification').mockReturnValue(mockResendVerification as any);
     mockProviders({ data: openProviders, isPending: false, isError: false });
+    vi.spyOn(useLegalHook, 'useLegalOverview').mockReturnValue({} as any);
   });
 
   afterEach(() => {
@@ -362,6 +364,56 @@ describe('RegisterPage', () => {
       await user.click(screen.getByRole('button', { name: /create account/i }));
 
       expect(await screen.findByTestId('registration-closed-view')).toBeInTheDocument();
+    });
+  });
+
+  describe('with legal documents', () => {
+    const documents = [
+      { type: 'terms' as const, version: '2027-01-31' },
+      { type: 'privacy' as const, version: '2027-01-31' },
+    ];
+
+    const fillForm = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.type(screen.getByLabelText(/full name/i), 'Amelia');
+      await user.type(screen.getByLabelText(/^email/i), 'amelia@example.com');
+      await user.type(screen.getByLabelText(/^password/i), 'Correct-Horse-42-Staple');
+      await user.type(screen.getByLabelText(/confirm password/i), 'Correct-Horse-42-Staple');
+    };
+
+    beforeEach(() => {
+      vi.spyOn(useLegalHook, 'useLegalOverview').mockReturnValue({ data: { documents } } as any);
+      mockRegister.mutateAsync.mockResolvedValue({ verificationRequired: true, email: 'amelia@example.com' });
+    });
+
+    it('needs every box and sends the accepted versions', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<RegisterPage />);
+      await fillForm(user);
+      const submit = screen.getByRole('button', { name: /create account/i });
+
+      await user.click(submit);
+      expect(await screen.findByText(/please accept the terms of service/i)).toBeInTheDocument();
+      expect(mockRegister.mutateAsync).not.toHaveBeenCalled();
+
+      for (const box of screen.getAllByRole('checkbox')) await user.click(box);
+      await user.click(submit);
+      await waitFor(() =>
+        expect(mockRegister.mutateAsync).toHaveBeenCalledWith(
+          expect.objectContaining({ acceptedDocuments: documents }),
+        ),
+      );
+    });
+
+    it('asks again when a newer version took effect meanwhile', async () => {
+      const user = userEvent.setup();
+      mockRegister.mutateAsync.mockRejectedValue({ code: 'legal_acceptance_required', httpStatus: 403 });
+      renderWithProviders(<RegisterPage />);
+      await fillForm(user);
+      for (const box of screen.getAllByRole('checkbox')) await user.click(box);
+      await user.click(screen.getByRole('button', { name: /create account/i }));
+
+      expect(await screen.findByText(/a newer version has just taken effect/i)).toBeInTheDocument();
+      screen.getAllByRole('checkbox').forEach((box) => expect(box).not.toBeChecked());
     });
   });
 });

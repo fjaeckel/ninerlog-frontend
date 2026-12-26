@@ -7,7 +7,7 @@ import { useIsStrictLogbook } from '../../hooks/useLogbook';
 import type { ImportJSONResult, RestoreMode, RestoreWarning } from '../../hooks/useImport';
 import { SummaryCard } from './SummaryCard';
 
-const JSON_ACCEPT = 'application/json,.json';
+const JSON_ACCEPT = 'application/json,.json,application/gzip,.json.gz';
 
 const KNOWN_SECTIONS = [
   'flights',

@@ -9,6 +9,8 @@ import { APP_NAME } from '../../lib/config';
 import { LogoMark } from '../../components/ui/Logo';
 import { PasswordStrengthMeter } from '../../components/ui/PasswordStrengthMeter';
 import { RecordsPanel } from '../../components/logbook/RecordsPanel';
+import { AcceptanceCheckboxes } from '../../components/legal/AcceptanceCheckboxes';
+import { useLegalOverview, useRefreshLegalOverview, type LegalDocumentType } from '../../hooks/useLegal';
 import { extractApiCode, extractApiError, extractApiStatus } from '../../lib/errors';
 import { supportedLanguages, languageNames } from '../../i18n';
 import { PASSWORD_ISSUE_KEYS, passwordIssue } from '../../lib/passwordStrength';
@@ -43,7 +45,7 @@ const registerSchema = z
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 export default function RegisterPage() {
-  const { t, i18n } = useTranslation('auth');
+  const { t, i18n } = useTranslation(['auth', 'legal']);
   const navigate = useNavigate();
   const registerMutation = useRegister();
   const resendMutation = useResendVerification();
@@ -79,6 +81,12 @@ export default function RegisterPage() {
     },
   });
 
+  const legal = useLegalOverview();
+  const refreshLegal = useRefreshLegalOverview();
+  const legalDocuments = legal.data?.documents ?? [];
+  const [accepted, setAccepted] = useState<ReadonlySet<LegalDocumentType>>(new Set());
+  const [showAcceptErrors, setShowAcceptErrors] = useState(false);
+
   const languageField = register('language');
   // Drives the live strength meter as the user types.
   const passwordValue = useWatch({ control, name: 'password' }) ?? '';
@@ -87,11 +95,16 @@ export default function RegisterPage() {
     try {
       setError(null);
       setResentNotice(false);
+      if (legalDocuments.some((d) => !accepted.has(d.type))) {
+        setShowAcceptErrors(true);
+        return;
+      }
       const response = await registerMutation.mutateAsync({
         email: data.email,
         password: data.password,
         name: data.name,
         preferredLocale: data.language,
+        ...(legalDocuments.length > 0 && { acceptedDocuments: legalDocuments }),
       });
 
       if (response.verificationRequired) {
@@ -105,6 +118,10 @@ export default function RegisterPage() {
       const status = extractApiStatus(err);
       if (extractApiCode(err) === 'registration_disabled') {
         setClosedByServer(true);
+      } else if (extractApiCode(err) === 'legal_acceptance_required') {
+        setAccepted(new Set());
+        await refreshLegal();
+        setError(t('legal:gate.outdated'));
       } else if (status === 409) {
         setError(t('auth:register.emailExists'));
       } else {
@@ -321,6 +338,22 @@ export default function RegisterPage() {
           </div>
 
           <RecordsPanel />
+
+          {legalDocuments.length > 0 && (
+            <AcceptanceCheckboxes
+              documents={legalDocuments}
+              checked={accepted}
+              onChange={(type, value) =>
+                setAccepted((prev) => {
+                  const next = new Set(prev);
+                  if (value) next.add(type);
+                  else next.delete(type);
+                  return next;
+                })
+              }
+              showErrors={showAcceptErrors}
+            />
+          )}
 
           <button
             type="submit"

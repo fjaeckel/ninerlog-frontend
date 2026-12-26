@@ -11,6 +11,7 @@ import { useLoginWithPasskey, passkeysSupported } from '../../hooks/usePasskeys'
 import { useAuthStore } from '../../stores/authStore';
 import i18n from '../../i18n';
 import { APP_NAME } from '../../lib/config';
+import { LegalLinks } from '../../components/legal/LegalLinks';
 import { LogoMark } from '../../components/ui/Logo';
 
 const loginSchema = z.object({
@@ -395,6 +396,8 @@ export default function LoginPage() {
         ) : (
           <LocalLogin registrationOpen={providers.data?.registrationEnabled !== false} />
         )}
+
+        <LegalLinks />
       </div>
     </div>
   );

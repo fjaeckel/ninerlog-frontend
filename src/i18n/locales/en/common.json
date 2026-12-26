@@ -297,7 +297,10 @@
       "registrationPrefixesValue": "{{marks}} nationality marks, reviewed {{reviewed}}",
       "maxSessionsPerUser": "Max Sessions per User",
       "refreshReuseGrace": "Refresh Reuse Grace",
-      "oidcNativeRedirect": "OIDC Native Redirect"
+      "oidcNativeRedirect": "OIDC Native Redirect",
+      "legalDocuments": "Legal Documents",
+      "legalDocumentsNone": "None published",
+      "legalAcceptancePending": "Accounts Still to Accept"
     },
     "announcements": {
       "createTitle": "Create Announcement",
