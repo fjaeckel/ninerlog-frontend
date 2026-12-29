@@ -157,12 +157,23 @@ describe('LegalGate', () => {
     expect(await screen.findByText('The whole text.')).toBeInTheDocument();
   });
 
-  it('offers export, sign-out and deletion without an acceptance', async () => {
+  it('leaves only the exports, sign-out and deletion after declining', async () => {
     status = { data: first };
+    const user = userEvent.setup();
     renderGate();
-    expect(await screen.findByRole('button', { name: /download my data/i })).toBeEnabled();
-    expect(screen.getByRole('button', { name: /log ?out|sign out/i })).toBeEnabled();
-    expect(screen.getByRole('button', { name: /delete account/i })).toBeEnabled();
+
+    await user.click(await screen.findByRole('button', { name: /i don't accept/i }));
+    expect(screen.getByRole('heading', { name: /can't use this service without accepting/i })).toHaveFocus();
+    expect(screen.getByText(/still open: terms of service, privacy policy/i)).toBeInTheDocument();
+    for (const name of [/download csv/i, /download json/i, /download pdf/i, /log ?out|sign out/i, /delete account/i]) {
+      expect(screen.getByRole('button', { name })).toBeEnabled();
+    }
+    expect(screen.queryByRole('link', { name: /import/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Remarks')).not.toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /review and accept/i }));
+    expect(screen.getByRole('button', { name: /continue to my logbook/i })).toBeInTheDocument();
   });
 
   it('keeps what was typed when a new version takes effect while the app is open', async () => {

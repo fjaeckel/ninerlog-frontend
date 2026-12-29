@@ -1075,6 +1075,15 @@ export const TARGETS = [
   { name: 'your-data', path: '/your-data' },
   { name: 'your-data-legal', path: '/your-data', routes: { '/legal': legalOverviewPublished } },
   { name: 'legal-first', path: '/dashboard', routes: { '/users/me/legal': legalStatusFirst } },
+  {
+    name: 'legal-declined',
+    path: '/dashboard',
+    routes: { '/users/me/legal': legalStatusFirst },
+    act: async (page) => {
+      await page.getByRole('button', { name: /don't accept/i }).click();
+      await page.waitForTimeout(400);
+    },
+  },
   { name: 'legal-update', path: '/dashboard', routes: { '/users/me/legal': legalStatusUpdate } },
   {
     name: 'legal-update-unticked',

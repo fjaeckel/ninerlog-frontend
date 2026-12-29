@@ -40,11 +40,12 @@
     "saving": "Saving…",
     "outdated": "A newer version has just taken effect. Please read it and confirm again.",
     "failed": "Your confirmation could not be saved. Please try again.",
-    "declineTitle": "Not ready to confirm?",
-    "declineBody": "You can still download all your data, sign out, or delete your account.",
-    "export": "Download my data",
-    "exporting": "Downloading…",
-    "exportFailed": "The download failed. Please try again."
+    "decline": "I don't accept",
+    "declineHint": "You can then only export your data.",
+    "declinedTitle": "You can't use this service without accepting",
+    "declinedBody": "Still open: {{documents}}. Until you confirm, your logbook stays closed. You can export your data on this page.",
+    "review": "Review and accept",
+    "declinedMore": "Other options"
   },
   "data": {
     "title": "Your data",

@@ -40,11 +40,12 @@
     "saving": "Wird gespeichert…",
     "outdated": "Gerade ist eine neuere Fassung in Kraft getreten. Bitte lies sie und bestätige erneut.",
     "failed": "Deine Bestätigung konnte nicht gespeichert werden. Bitte versuche es erneut.",
-    "declineTitle": "Du möchtest noch nicht bestätigen?",
-    "declineBody": "Du kannst trotzdem alle deine Daten herunterladen, dich abmelden oder dein Konto löschen.",
-    "export": "Meine Daten herunterladen",
-    "exporting": "Wird heruntergeladen…",
-    "exportFailed": "Der Download ist fehlgeschlagen. Bitte versuche es erneut."
+    "decline": "Ich akzeptiere nicht",
+    "declineHint": "Du kannst dann nur noch deine Daten exportieren.",
+    "declinedTitle": "Ohne Zustimmung kannst du diesen Dienst nicht nutzen",
+    "declinedBody": "Noch offen: {{documents}}. Bis du bestätigst, bleibt dein Flugbuch geschlossen. Auf dieser Seite kannst du deine Daten exportieren.",
+    "review": "Ansehen und akzeptieren",
+    "declinedMore": "Weitere Möglichkeiten"
   },
   "data": {
     "title": "Deine Daten",

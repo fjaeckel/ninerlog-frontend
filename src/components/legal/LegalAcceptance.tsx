@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Download, LogOut } from 'lucide-react';
-import { useLogout } from '../../hooks/useAuth';
-import { exportDataJSON } from '../../hooks/useExport';
+import { ChevronRight } from 'lucide-react';
 import { useFormatPrefs } from '../../hooks/useFormatPrefs';
 import {
   useAcceptLegalDocuments,
@@ -13,28 +10,26 @@ import {
   type LegalDocumentType,
 } from '../../hooks/useLegal';
 import { extractApiCode } from '../../lib/errors';
-import { DeleteAccount } from '../profile/DeleteAccount';
 import { LogoMark } from '../ui/Logo';
 import { AcceptanceCheckboxes } from './AcceptanceCheckboxes';
 import { LegalChanges } from './LegalChanges';
+import { LegalDeclined } from './LegalDeclined';
 import { LegalMarkdown } from './LegalMarkdown';
 
-/** Asks a signed-in user to accept the given documents; export, deletion and sign-out stay available. */
+/** Asks a signed-in user to accept the given documents. Declining leaves only the export page. */
 export function LegalAcceptance({ documents }: { documents: LegalDocumentStatus[] }) {
-  const { t } = useTranslation(['legal', 'common']);
-  const navigate = useNavigate();
+  const { t } = useTranslation('legal');
   const accept = useAcceptLegalDocuments();
-  const logout = useLogout();
   const [checked, setChecked] = useState<ReadonlySet<LegalDocumentType>>(new Set());
   const [showErrors, setShowErrors] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const [declined, setDeclined] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     headingRef.current?.focus();
     window.scrollTo(0, 0);
-  }, []);
+  }, [declined]);
 
   const isUpdate = documents.some((d) => d.previousVersion);
 
@@ -57,22 +52,7 @@ export function LegalAcceptance({ documents }: { documents: LegalDocumentStatus[
     }
   };
 
-  const handleExport = async () => {
-    setError(null);
-    setExporting(true);
-    try {
-      await exportDataJSON();
-    } catch {
-      setError(t('gate.exportFailed'));
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    await logout.mutateAsync();
-    navigate('/login');
-  };
+  if (declined) return <LegalDeclined documents={documents} onReview={() => setDeclined(false)} />;
 
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-900 px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10">
@@ -116,29 +96,11 @@ export function LegalAcceptance({ documents }: { documents: LegalDocumentStatus[
           <button type="submit" disabled={accept.isPending} className="btn-primary w-full btn-lg">
             {accept.isPending ? t('gate.saving') : t('gate.continue')}
           </button>
+          <button type="button" onClick={() => setDeclined(true)} className="btn-secondary w-full">
+            {t('gate.decline')}
+          </button>
+          <p className="form-helper text-center">{t('gate.declineHint')}</p>
         </form>
-
-        <section aria-labelledby="legal-decline" className="card p-6 space-y-4">
-          <div>
-            <h2 id="legal-decline" className="section-title">
-              {t('gate.declineTitle')}
-            </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t('gate.declineBody')}</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" onClick={handleExport} disabled={exporting} className="btn-secondary">
-              <Download className="w-4 h-4" aria-hidden="true" />
-              {exporting ? t('gate.exporting') : t('gate.export')}
-            </button>
-            <button type="button" onClick={handleLogout} disabled={logout.isPending} className="btn-secondary">
-              <LogOut className="w-4 h-4" aria-hidden="true" />
-              {t('common:logout')}
-            </button>
-          </div>
-          <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
-            <DeleteAccount />
-          </div>
-        </section>
       </div>
     </main>
   );

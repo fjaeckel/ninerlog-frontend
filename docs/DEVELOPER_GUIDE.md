@@ -290,8 +290,9 @@ self-hosted instances have none, and then nothing below appears. The rules live 
   user saw as `acceptedDocuments`.
 - `LegalGate` wraps the app shell. While a current version is not accepted it
   renders `LegalAcceptance` instead of the page: the changes since the version
-  last accepted, or the full text the first time. Export, account deletion and
-  sign-out stay reachable from there.
+  last accepted, or the full text the first time. "I don't accept" leads to
+  `LegalDeclined`: the exports of the Export page under a notice that the
+  service cannot be used without accepting, plus sign-out and account deletion.
 - A `403` with the code `legal_acceptance_required` on any call makes `client.ts`
   dispatch `ninerlog:legal-acceptance-required`, and the gate looks again. That
   covers people who stay signed in. It never clears the session, and the Quick
