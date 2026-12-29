@@ -1078,8 +1078,19 @@ export const TARGETS = [
   {
     name: 'legal-declined',
     path: '/dashboard',
-    routes: { '/users/me/legal': legalStatusFirst },
+    routes: {
+      '/users/me/legal': legalStatusFirst,
+      [`/licenses/${licenses[0].id}/files`]: [
+        { id: 'file-1', filename: 'licence-front.jpg', contentType: 'image/jpeg', sizeBytes: 812000 },
+        { id: 'file-2', filename: 'licence-back.jpg', caption: 'Ratings page', contentType: 'image/jpeg', sizeBytes: 790000 },
+      ],
+    },
     act: async (page) => {
+      await page.evaluate(() => {
+        const userId = JSON.parse(localStorage.getItem('auth-storage')).state.user.id;
+        const event = { type: 'takeoff', occurredAt: '2026-07-14T09:12:00Z' };
+        localStorage.setItem('ninerlog.quicklog.queue', JSON.stringify([{ userId, event }]));
+      });
       await page.getByRole('button', { name: /don't accept/i }).click();
       await page.waitForTimeout(400);
     },

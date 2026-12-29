@@ -13,6 +13,7 @@ import { useSetup2FA, useVerify2FA, useDisable2FA } from '../hooks/useTwoFactor'
 import { ThemeSwitcher } from '../components/ui/ThemeSwitcher';
 import { PasswordStrengthMeter } from '../components/ui/PasswordStrengthMeter';
 import { passwordIssue } from '../lib/passwordStrength';
+import { announceLegalRefusal } from '../api/client';
 import { API_BASE_URL as API_BASE } from '../lib/config';
 import { extractApiError, extractApiStatus } from '../lib/errors';
 import { NotificationHistory } from '../components/NotificationHistory';
@@ -171,7 +172,10 @@ export default function ProfilePage() {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error('Failed');
+      if (!res.ok) {
+        await announceLegalRefusal(res);
+        throw new Error('Failed');
+      }
       const data = await res.json();
       const summary = t('flightData.recalculated', { count: data.updated });
       const errors = data.errors > 0 ? ` ${t('flightData.recalculateErrors', { count: data.errors })}` : '';

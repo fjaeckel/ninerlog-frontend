@@ -27,4 +27,19 @@ describe('flushQuickLogQueue', () => {
     expect(await flushQuickLogQueue()).toBe(1);
     expect(loadQuickLogQueue('u1')).toHaveLength(0);
   });
+
+  it('sends each tap once when two callers flush at the same time', async () => {
+    const post = vi.spyOn(apiClient, 'POST').mockResolvedValue({ data: {} } as never);
+    await Promise.all([flushQuickLogQueue(), flushQuickLogQueue()]);
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a tap that is added while the queue is being sent', async () => {
+    vi.spyOn(apiClient, 'POST').mockImplementation((async () => {
+      enqueueQuickLogEvent('u1', { type: 'landing', occurredAt: '2027-02-01T11:00:00Z' });
+      return { data: {} };
+    }) as never);
+    await flushQuickLogQueue();
+    expect(loadQuickLogQueue('u1').map((e) => e.type)).toEqual(['landing']);
+  });
 });

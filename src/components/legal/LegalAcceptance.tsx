@@ -6,8 +6,8 @@ import {
   useAcceptLegalDocuments,
   useLegalChanges,
   useLegalDocument,
+  legalVersionKey,
   type LegalDocumentStatus,
-  type LegalDocumentType,
 } from '../../hooks/useLegal';
 import { extractApiCode } from '../../lib/errors';
 import { LogoMark } from '../ui/Logo';
@@ -20,7 +20,7 @@ import { LegalMarkdown } from './LegalMarkdown';
 export function LegalAcceptance({ documents }: { documents: LegalDocumentStatus[] }) {
   const { t } = useTranslation('legal');
   const accept = useAcceptLegalDocuments();
-  const [checked, setChecked] = useState<ReadonlySet<LegalDocumentType>>(new Set());
+  const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [showErrors, setShowErrors] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [declined, setDeclined] = useState(false);
@@ -36,7 +36,7 @@ export function LegalAcceptance({ documents }: { documents: LegalDocumentStatus[
   const handleAccept = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (documents.some((d) => !checked.has(d.type))) {
+    if (documents.some((d) => !checked.has(legalVersionKey(d)))) {
       setShowErrors(true);
       return;
     }
@@ -75,11 +75,11 @@ export function LegalAcceptance({ documents }: { documents: LegalDocumentStatus[
           <AcceptanceCheckboxes
             documents={documents}
             checked={checked}
-            onChange={(type, value) =>
+            onChange={(key, value) =>
               setChecked((prev) => {
                 const next = new Set(prev);
-                if (value) next.add(type);
-                else next.delete(type);
+                if (value) next.add(key);
+                else next.delete(key);
                 return next;
               })
             }

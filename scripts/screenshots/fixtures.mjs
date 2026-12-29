@@ -850,7 +850,7 @@ export const customReportResults = {
 
 const EMPTY_PAGE = { data: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
 
-const retention = { endedSessionHours: 24, emailEventHours: 24, deletionMarkerDays: 90, unverifiedAccountDays: 30 };
+const retention = { endedSessionHours: 24, emailEventHours: 24, deletionMarkerDays: 90, unverifiedAccountDays: 31 };
 
 /** `GET /legal` of a server that publishes no documents, the default. */
 const legalOverview = { documents: [], retention };

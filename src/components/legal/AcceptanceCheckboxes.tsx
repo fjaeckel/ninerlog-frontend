@@ -1,11 +1,12 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { LegalDocumentRef, LegalDocumentType } from '../../hooks/useLegal';
+import { legalVersionKey, type LegalDocumentRef } from '../../hooks/useLegal';
 
 interface AcceptanceCheckboxesProps {
   documents: LegalDocumentRef[];
-  checked: ReadonlySet<LegalDocumentType>;
-  onChange: (type: LegalDocumentType, checked: boolean) => void;
+  /** The `legalVersionKey` of each ticked version. */
+  checked: ReadonlySet<string>;
+  onChange: (key: string, checked: boolean) => void;
   /** Marks the unticked boxes after an attempt to go on without them. */
   showErrors: boolean;
 }
@@ -17,8 +18,10 @@ export function AcceptanceCheckboxes({ documents, checked, onChange, showErrors 
   return (
     <fieldset className="space-y-3">
       <legend className="sr-only">{t('accept.legend')}</legend>
-      {documents.map(({ type }) => {
-        const invalid = showErrors && !checked.has(type);
+      {documents.map((doc) => {
+        const { type } = doc;
+        const key = legalVersionKey(doc);
+        const invalid = showErrors && !checked.has(key);
         const id = `accept-${type}`;
         return (
           <div key={type}>
@@ -27,8 +30,8 @@ export function AcceptanceCheckboxes({ documents, checked, onChange, showErrors 
                 id={id}
                 type="checkbox"
                 className="checkbox mt-0.5 shrink-0"
-                checked={checked.has(type)}
-                onChange={(e) => onChange(type, e.target.checked)}
+                checked={checked.has(key)}
+                onChange={(e) => onChange(key, e.target.checked)}
                 aria-invalid={invalid}
                 aria-describedby={
                   [invalid && `${id}-error`, type === 'privacy' && `${id}-note`].filter(Boolean).join(' ') || undefined

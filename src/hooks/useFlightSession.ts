@@ -18,7 +18,7 @@ export type { FlightSession, FlightSessionEvent, FlightSessionEventType };
 
 export interface RecordEventResult {
   session: FlightSession | null;
-  /** True when the tap couldn't reach the API and was queued for later sync */
+  /** True when the tap is kept on the device and sent later */
   queued: boolean;
 }
 
@@ -54,6 +54,13 @@ export const useRecordFlightSessionEvent = () => {
         ...event,
       };
 
+      const queue = (): RecordEventResult | null => {
+        const userId = useAuthStore.getState().user?.id;
+        if (!userId) return null;
+        enqueueQuickLogEvent(userId, stamped);
+        return { session: null, queued: true };
+      };
+
       let result: { data?: FlightSession; error?: unknown };
       try {
         result = await apiClient.POST('/flight-sessions/current/events', {
@@ -61,10 +68,13 @@ export const useRecordFlightSessionEvent = () => {
         });
       } catch (err) {
         // Network failure: queue for later replay under the recording account.
-        const userId = useAuthStore.getState().user?.id;
-        if (!userId) throw err;
-        enqueueQuickLogEvent(userId, stamped);
-        return { session: null, queued: true };
+        const queued = queue();
+        if (!queued) throw err;
+        return queued;
+      }
+      if (extractApiCode(result.error) === LEGAL_ACCEPTANCE_REQUIRED) {
+        const queued = queue();
+        if (queued) return queued;
       }
       if (result.error) {
         const message =
@@ -107,6 +117,20 @@ export const useDiscardFlightSession = () => {
 export async function flushQuickLogQueue(): Promise<number> {
   const userId = useAuthStore.getState().user?.id;
   if (!userId) return 0;
+  if (flushing?.userId !== userId) {
+    const run = { userId, sent: sendQueue(userId) };
+    flushing = run;
+    void run.sent.finally(() => {
+      if (flushing === run) flushing = null;
+    });
+  }
+  return flushing.sent;
+}
+
+/** The replay in progress; callers join it, so no tap is sent twice. */
+let flushing: { userId: string; sent: Promise<number> } | null = null;
+
+async function sendQueue(userId: string): Promise<number> {
   const queue = loadQuickLogQueue(userId);
   if (queue.length === 0) return 0;
 
@@ -122,7 +146,8 @@ export async function flushQuickLogQueue(): Promise<number> {
   }
   // The session may have changed while sending.
   if (useAuthStore.getState().user?.id === userId) {
-    saveQuickLogQueue(userId, queue.slice(sent));
+    // Read again: taps may have been added meanwhile.
+    saveQuickLogQueue(userId, loadQuickLogQueue(userId).slice(sent));
   }
   return sent;
 }

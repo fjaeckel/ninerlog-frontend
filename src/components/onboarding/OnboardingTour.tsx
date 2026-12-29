@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { X, ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useOnboardingStore } from '../../stores/onboardingStore';
+import { useLegalHold } from '../legal/legalHold';
 import { tourSteps } from './tourSteps';
 
 interface TargetState {
@@ -33,7 +34,8 @@ function resolveTarget(keys?: string[]): { el: HTMLElement; key: string } | null
 }
 
 export function OnboardingTour() {
-  const isOpen = useOnboardingStore((s) => s.isOpen);
+  const held = useLegalHold();
+  const isOpen = useOnboardingStore((s) => s.isOpen) && !held;
   const complete = useOnboardingStore((s) => s.complete);
   const user = useAuthStore((s) => s.user);
   const { t } = useTranslation('onboarding');

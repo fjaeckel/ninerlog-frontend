@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '../api/client';
+import { announceLegalRefusal, apiClient } from '../api/client';
 import type { components } from '../api/schema';
 import type { CurrencyStatusResponse } from '../types/api';
 import { useAuthStore } from '../stores/authStore';
@@ -36,6 +36,7 @@ export const useAllCurrencyStatus = () => {
         },
       });
       if (!res.ok) {
+        await announceLegalRefusal(res);
         const err = await res.json().catch(() => ({ error: 'Request failed' }));
         throw new Error(err.error || 'Failed to fetch currency status');
       }

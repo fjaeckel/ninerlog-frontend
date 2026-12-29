@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient, LEGAL_ACCEPTANCE_REQUIRED_EVENT } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
+import { flushQuickLogQueue } from './useFlightSession';
+import { invalidateFlightDependentQueries } from './invalidation';
 import { supportedLanguages, type SupportedLanguage } from '../i18n';
 import type { components } from '../api/schema';
 
@@ -94,7 +96,10 @@ export const useMyLegalStatus = () => {
   });
 };
 
-/** Accepts current versions, then reloads everything refused until now. */
+/** Identifies one version of a document, so that a confirmation never carries over to another. */
+export const legalVersionKey = ({ type, version }: LegalDocumentRef): string => `${type}@${version}`;
+
+/** Accepts current versions, then reloads everything refused until now and sends waiting Quick Log taps. */
 export const useAcceptLegalDocuments = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -106,6 +111,12 @@ export const useAcceptLegalDocuments = () => {
     onSuccess: (status) => {
       queryClient.setQueryData(STATUS_KEY, status);
       void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'legal' });
+      if (status.acceptanceRequired) return;
+      void flushQuickLogQueue().then((sent) => {
+        if (sent === 0) return;
+        void queryClient.invalidateQueries({ queryKey: ['flightSession'] });
+        invalidateFlightDependentQueries(queryClient);
+      });
     },
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: STATUS_KEY });

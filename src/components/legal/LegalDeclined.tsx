@@ -2,10 +2,13 @@ import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { LogOut, TriangleAlert } from 'lucide-react';
+import { useAuthStore } from '../../stores/authStore';
 import { useLogout } from '../../hooks/useAuth';
 import type { LegalDocumentStatus } from '../../hooks/useLegal';
+import { loadQuickLogQueue } from '../../lib/quickLogQueue';
 import { ExportCards } from '../export/ExportCards';
 import { DeleteAccount } from '../profile/DeleteAccount';
+import { AttachedFiles } from './AttachedFiles';
 import { PageHeader } from '../ui/PageWrapper';
 
 interface LegalDeclinedProps {
@@ -18,6 +21,8 @@ export function LegalDeclined({ documents, onReview }: LegalDeclinedProps) {
   const { t } = useTranslation(['legal', 'reports', 'common']);
   const navigate = useNavigate();
   const logout = useLogout();
+  const userId = useAuthStore((s) => s.user?.id);
+  const unsent = userId ? loadQuickLogQueue(userId).length : 0;
   const noticeRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -61,12 +66,19 @@ export function LegalDeclined({ documents, onReview }: LegalDeclinedProps) {
         <div>
           <PageHeader title={t('reports:export.title')} subtitle={t('reports:export.subtitle')} />
           <ExportCards />
+          <AttachedFiles />
         </div>
 
         <section aria-labelledby="legal-declined-more" className="card p-6 space-y-4">
           <h2 id="legal-declined-more" className="section-title">
             {t('gate.declinedMore')}
           </h2>
+          {unsent > 0 && (
+            <p className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {t('gate.unsent', { count: unsent })}
+            </p>
+          )}
           <button type="button" onClick={handleLogout} disabled={logout.isPending} className="btn-secondary">
             <LogOut className="w-4 h-4" aria-hidden="true" />
             {t('common:logout')}

@@ -291,12 +291,19 @@ self-hosted instances have none, and then nothing below appears. The rules live 
 - `LegalGate` wraps the app shell. While a current version is not accepted it
   renders `LegalAcceptance` instead of the page: the changes since the version
   last accepted, or the full text the first time. "I don't accept" leads to
-  `LegalDeclined`: the exports of the Export page under a notice that the
-  service cannot be used without accepting, plus sign-out and account deletion.
+  `LegalDeclined`: the exports of the Export page and the attached files under a
+  notice that the service cannot be used without accepting, plus sign-out and
+  account deletion. Quick Log taps that were never sent are pointed out there.
+- The gate waits at most three seconds for the acceptance status, then opens the
+  app; a later answer still raises it. `useLegalHold()` tells components that
+  render outside the shell, like the welcome tour, to stay away meanwhile.
+- A tick belongs to one version (`legalVersionKey`), so a version that takes
+  effect while the page is open has to be ticked anew.
 - A `403` with the code `legal_acceptance_required` on any call makes `client.ts`
   dispatch `ninerlog:legal-acceptance-required`, and the gate looks again. That
-  covers people who stay signed in. It never clears the session, and the Quick
-  Log queue keeps its events.
+  covers people who stay signed in. Code that calls `fetch` itself passes its
+  failed responses to `announceLegalRefusal`. The refusal never clears the
+  session. Quick Log taps refused this way are queued and sent after accepting.
 - The changes are computed by the server (`/legal/{type}/changes`), so web and
   iOS show the same ones.
 - `/your-data` lists what is stored, where and for how long, and the kinds of

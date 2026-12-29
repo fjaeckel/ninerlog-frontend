@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/authStore';
-import { apiClient } from '../api/client';
+import { announceLegalRefusal, apiClient } from '../api/client';
 import type { components, operations } from '../api/schema';
 import { invalidateFlightDependentQueries } from './invalidation';
 
@@ -82,6 +82,7 @@ export const useUploadImport = () => {
         body: form,
       });
       if (!res.ok) {
+        await announceLegalRefusal(res);
         const err = await res.json().catch(() => ({ error: 'Upload failed' }));
         throw new Error(err.error || 'Upload failed');
       }
@@ -103,6 +104,7 @@ export const usePreviewImport = () => {
         body: JSON.stringify(req),
       });
       if (!res.ok) {
+        await announceLegalRefusal(res);
         const err = await res.json().catch(() => ({ error: 'Preview failed' }));
         throw new Error(err.error || 'Preview failed');
       }
@@ -125,6 +127,7 @@ export const useConfirmImport = () => {
         body: JSON.stringify(req),
       });
       if (!res.ok) {
+        await announceLegalRefusal(res);
         const err = await res.json().catch(() => ({ error: 'Import failed' }));
         throw new Error(err.error || 'Import failed');
       }

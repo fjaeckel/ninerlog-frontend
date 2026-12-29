@@ -653,8 +653,10 @@ export interface paths {
          * @description While `acceptanceRequired` is true, every authenticated operation answers
          *     `403` with `code: legal_acceptance_required`, except this path, `/auth/*`,
          *     reading and deleting the account (`GET` and `DELETE /users/me`), exporting
-         *     and deleting its data (`GET` and `DELETE /users/me/data`), and
-         *     `GET /exports/*`.
+         *     and deleting its data (`GET` and `DELETE /users/me/data`),
+         *     `GET /exports/*`, and reading attached files with the lists that name them
+         *     (`GET /licenses`, `GET /licenses/{licenseId}/files` and
+         *     `GET /licenses/{licenseId}/files/{fileId}`, and the same for credentials).
          */
         get: operations["getMyLegalStatus"];
         put?: never;
@@ -2741,8 +2743,8 @@ export interface paths {
          *     account. This action cannot be undone.
          *
          *     - `scope=all` (default) removes flights, aircraft, licenses, class
-         *       ratings, contacts, credentials, import history, and notification
-         *       logs.
+         *       ratings, contacts, credentials, import history, Quick Log sessions,
+         *       and notification logs.
          *     - `scope=flights` removes flights together with their crew members and
          *       the import history, and reports the number of flights deleted in
          *       `deletedFlights`.
@@ -3766,8 +3768,8 @@ export interface components {
              */
             deletionMarkerDays: number;
             /**
-             * @description Age at which an account whose email address was never confirmed is deleted. Absent when the server does not do this.
-             * @example 30
+             * @description Age, in days from sign-up, from which an account whose email address was never confirmed is deleted. It includes the wait before the reminder email. Absent when the server does not do this.
+             * @example 31
              */
             unverifiedAccountDays?: number;
         };

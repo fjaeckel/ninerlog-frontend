@@ -45,7 +45,18 @@
     "declinedTitle": "Ohne Zustimmung kannst du diesen Dienst nicht nutzen",
     "declinedBody": "Noch offen: {{documents}}. Bis du bestätigst, bleibt dein Flugbuch geschlossen. Auf dieser Seite kannst du deine Daten exportieren.",
     "review": "Ansehen und akzeptieren",
-    "declinedMore": "Weitere Möglichkeiten"
+    "declinedMore": "Weitere Möglichkeiten",
+    "unsent_one": "{{count}} Quick-Log-Eintrag auf diesem Gerät ist noch nicht gesendet. Er ist nicht in den Exporten enthalten und geht verloren, wenn du dich abmeldest oder dein Konto löschst.",
+    "unsent_other": "{{count}} Quick-Log-Einträge auf diesem Gerät sind noch nicht gesendet. Sie sind nicht in den Exporten enthalten und gehen verloren, wenn du dich abmeldest oder dein Konto löschst."
+  },
+  "files": {
+    "title": "Angehängte Dateien",
+    "intro": "Diese Dateien sind in den Exporten oben nicht enthalten. Lade jede herunter, die du behalten willst.",
+    "download": "{{name}} herunterladen",
+    "downloadShort": "Herunterladen",
+    "unnamed": "Datei",
+    "downloadFailed": "Die Datei konnte nicht heruntergeladen werden. Bitte versuche es erneut.",
+    "listFailed": "Es konnten nicht alle angehängten Dateien aufgelistet werden. Bitte lade die Seite neu."
   },
   "data": {
     "title": "Deine Daten",
@@ -102,8 +113,9 @@
     "keep": {
       "account": "Konto: Name, E-Mail-Adresse, Passwort (nur als Hash), Einstellungen, Passkeys",
       "untilAccount": "Bis du dein Konto löschst",
-      "logbook": "Flugbuch: Flüge, Luftfahrzeuge, Lizenzen, Nachweise, Dateien, Personen, Unterschriften, Änderungsverlauf",
+      "logbook": "Flugbuch: Flüge, Luftfahrzeuge, Lizenzen, Nachweise, Dateien, Personen, Unterschriften, eigene Regeln und Berichte",
       "untilDeleted": "Bis du sie oder dein Konto löschst",
+      "history": "Nur im strengen Flugbuchmodus: frühere Fassungen geänderter Flüge und gelöschte Flüge als stornierte Einträge",
       "sessions": "Angemeldete Geräte: IP-Adresse, Browser, Zeiten",
       "sessionsPeriod": "Solange angemeldet, danach {{duration}}",
       "emails": "Protokoll der an dich gesendeten E-Mails: Adresse, Art, Ergebnis",
@@ -120,7 +132,7 @@
     "days_other": "{{count}} Tage",
     "retentionFailed": "Die Fristen dieses Servers konnten nicht geladen werden.",
     "controlTitle": "Deine Kontrolle darüber",
-    "controlBody": "Du kannst alles in der App einsehen und korrigieren, alles mitnehmen und jederzeit einzelne Einträge, alle Flüge, alle Daten oder dein Konto löschen.",
+    "controlBody": "Du kannst alles in der App einsehen und korrigieren, dein Flugbuch exportieren, angehängte Dateien einzeln herunterladen und jederzeit einzelne Einträge, alle Flüge, alle Daten oder dein Konto löschen. „Alle Daten“ lässt dein Konto mit Einstellungen, eigenen Regeln und eigenen Berichten bestehen; erst mit dem Konto werden auch sie gelöscht.",
     "goSecurity": "Geräte, Daten und Konto"
   }
 }

@@ -198,7 +198,7 @@ export default function SignPage() {
           </form>
         </div>
 
-        <LegalLinks />
+        <LegalLinks newTab />
       </div>
     </div>
   );

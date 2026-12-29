@@ -23,6 +23,7 @@ export default function YourDataPage() {
 
   const periods: { data: string; period: ReactNode }[] = [
     { data: t('data.keep.logbook'), period: t('data.keep.untilDeleted') },
+    { data: t('data.keep.history'), period: t('data.keep.untilAccount') },
     { data: t('data.keep.account'), period: t('data.keep.untilAccount') },
     ...(retention
       ? [

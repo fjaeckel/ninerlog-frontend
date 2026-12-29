@@ -10,7 +10,7 @@ import { LogoMark } from '../../components/ui/Logo';
 import { PasswordStrengthMeter } from '../../components/ui/PasswordStrengthMeter';
 import { RecordsPanel } from '../../components/logbook/RecordsPanel';
 import { AcceptanceCheckboxes } from '../../components/legal/AcceptanceCheckboxes';
-import { useLegalOverview, useRefreshLegalOverview, type LegalDocumentType } from '../../hooks/useLegal';
+import { useLegalOverview, useRefreshLegalOverview, legalVersionKey } from '../../hooks/useLegal';
 import { extractApiCode, extractApiError, extractApiStatus } from '../../lib/errors';
 import { supportedLanguages, languageNames } from '../../i18n';
 import { PASSWORD_ISSUE_KEYS, passwordIssue } from '../../lib/passwordStrength';
@@ -84,7 +84,7 @@ export default function RegisterPage() {
   const legal = useLegalOverview();
   const refreshLegal = useRefreshLegalOverview();
   const legalDocuments = legal.data?.documents ?? [];
-  const [accepted, setAccepted] = useState<ReadonlySet<LegalDocumentType>>(new Set());
+  const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
   const [showAcceptErrors, setShowAcceptErrors] = useState(false);
 
   const languageField = register('language');
@@ -95,7 +95,7 @@ export default function RegisterPage() {
     try {
       setError(null);
       setResentNotice(false);
-      if (legalDocuments.some((d) => !accepted.has(d.type))) {
+      if (legalDocuments.some((d) => !accepted.has(legalVersionKey(d)))) {
         setShowAcceptErrors(true);
         return;
       }
@@ -343,11 +343,11 @@ export default function RegisterPage() {
             <AcceptanceCheckboxes
               documents={legalDocuments}
               checked={accepted}
-              onChange={(type, value) =>
+              onChange={(key, value) =>
                 setAccepted((prev) => {
                   const next = new Set(prev);
-                  if (value) next.add(type);
-                  else next.delete(type);
+                  if (value) next.add(key);
+                  else next.delete(key);
                   return next;
                 })
               }

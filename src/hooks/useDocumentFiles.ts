@@ -88,13 +88,18 @@ async function fetchFileBlob(subject: DocumentSubject, subjectId: string, fileId
 /** How long a document's file list stays fresh. */
 export const DOCUMENT_FILES_STALE_TIME_MS = 60_000;
 
+/** Query for one document's file list. */
+export const documentFilesQuery = (subject: DocumentSubject, subjectId: string) => ({
+  queryKey: documentFilesKey(subject, subjectId),
+  queryFn: () => fetchFiles(subject, subjectId),
+  staleTime: DOCUMENT_FILES_STALE_TIME_MS,
+});
+
 /** Metadata for a document's files. The bytes are fetched per file. */
 export const useDocumentFiles = (subject: DocumentSubject, subjectId: string | null | undefined, enabled = true) => {
   return useQuery({
-    queryKey: documentFilesKey(subject, subjectId ?? ''),
-    queryFn: () => fetchFiles(subject, subjectId as string),
+    ...documentFilesQuery(subject, subjectId ?? ''),
     enabled: enabled && !!subjectId,
-    staleTime: DOCUMENT_FILES_STALE_TIME_MS,
   });
 };
 
