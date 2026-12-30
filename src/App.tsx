@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router';
 import { useAuthStore } from './stores/authStore';
 import { useTheme } from './hooks/useTheme';
 import { bootstrapPromise } from './api/client';
+import { LegalGate } from './components/legal/LegalGate';
 import Layout from './components/layout/Layout';
 import { lazyWithRetry } from './lib/lazyWithRetry';
 
@@ -34,6 +35,9 @@ const CustomCurrencyBuilderPage = lazyWithRetry(() => import('./pages/currency/C
 const AdminPage = lazyWithRetry(() => import('./pages/admin/AdminPage'));
 const HelpPage = lazyWithRetry(() => import('./pages/help/HelpPage'));
 const SignPage = lazyWithRetry(() => import('./pages/SignPage'));
+
+const LegalPage = lazyWithRetry(() => import('./pages/legal/LegalPage'));
+const YourDataPage = lazyWithRetry(() => import('./pages/data/YourDataPage'));
 
 function PageLoader() {
   return (
@@ -74,9 +78,10 @@ function App() {
         <Route path="/new-password" element={<NewPasswordPage />} />
         <Route path="/auth/callback" element={<OidcCallbackPage />} />
         <Route path="/sign" element={<SignPage />} />
+        <Route path="/legal/:documentType" element={<LegalPage />} />
 
         {/* Protected routes */}
-        <Route element={<Layout />}>
+        <Route element={<LegalGate loader={<PageLoader />}><Layout /></LegalGate>}>
           <Route path="/dashboard" element={isAuthenticated ? <DashboardPage /> : <Navigate to="/login" />} />
           <Route path="/licenses" element={isAuthenticated ? <LicensesPage /> : <Navigate to="/login" />} />
           <Route path="/flights" element={isAuthenticated ? <FlightsPage /> : <Navigate to="/login" />} />
@@ -92,7 +97,8 @@ function App() {
           <Route path="/map" element={isAuthenticated ? <MapPage /> : <Navigate to="/login" />} />
           <Route path="/import" element={isAuthenticated ? <ImportPage /> : <Navigate to="/login" />} />
           <Route path="/export" element={isAuthenticated ? <ExportPage /> : <Navigate to="/login" />} />
-          <Route path="/backups" element={<Navigate to="/profile" replace />} />
+          <Route path="/your-data" element={isAuthenticated ? <YourDataPage /> : <Navigate to="/login" />} />
+          <Route path="/backups" element={<Navigate to="/profile" state={{ tab: 'backups' }} replace />} />
           <Route path="/currency" element={isAuthenticated ? <CurrencyPage /> : <Navigate to="/login" />} />
           <Route path="/currency/builder" element={isAuthenticated ? <CustomCurrencyBuilderPage /> : <Navigate to="/login" />} />
           <Route path="/admin" element={isAuthenticated ? <AdminPage /> : <Navigate to="/login" />} />

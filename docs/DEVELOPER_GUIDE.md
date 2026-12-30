@@ -278,6 +278,37 @@ a superseded token. `client.ts` broadcasts each new pair over a
 it is newer than its own. The API additionally accepts a just-rotated token for
 a short grace window, which covers the races the broadcast cannot.
 
+### Terms and privacy policy
+
+An operator can publish terms and a privacy policy on the API server; most
+self-hosted instances have none, and then nothing below appears. The rules live in
+[LEGAL_DOCUMENTS.md](https://github.com/fjaeckel/ninerlog-api/blob/main/docs/LEGAL_DOCUMENTS.md).
+
+- `src/hooks/useLegal.ts` holds every call. `GET /legal` is public and tells the
+  app which documents exist and how long the server keeps what.
+- `RegisterPage` shows one unticked box per document and sends the versions the
+  user saw as `acceptedDocuments`.
+- `LegalGate` wraps the app shell. While a current version is not accepted it
+  renders `LegalAcceptance` instead of the page: the changes since the version
+  last accepted, or the full text the first time. "I don't accept" leads to
+  `LegalDeclined`: the exports of the Export page and the attached files under a
+  notice that the service cannot be used without accepting, plus sign-out and
+  account deletion. Quick Log taps that were never sent are pointed out there.
+- The gate waits at most three seconds for the acceptance status, then opens the
+  app; a later answer still raises it. `useLegalHold()` tells components that
+  render outside the shell, like the welcome tour, to stay away meanwhile.
+- A tick belongs to one version (`legalVersionKey`), so a version that takes
+  effect while the page is open has to be ticked anew.
+- A `403` with the code `legal_acceptance_required` on any call makes `client.ts`
+  dispatch `ninerlog:legal-acceptance-required`, and the gate looks again. That
+  covers people who stay signed in. Code that calls `fetch` itself passes its
+  failed responses to `announceLegalRefusal`. The refusal never clears the
+  session. Quick Log taps refused this way are queued and sent after accepting.
+- The changes are computed by the server (`/legal/{type}/changes`), so web and
+  iOS show the same ones.
+- `/your-data` lists what is stored, where and for how long, and the kinds of
+  copy a user can keep. The periods come from `GET /legal`, never from constants.
+
 ### The hook pattern
 
 Every domain hook follows the same shape. Queries return data; mutations
@@ -435,7 +466,7 @@ Colors are exposed as Tailwind color scales, so `bg-brand-600`,
 | `--color-current-*` | Green — "current / valid" status. |
 | `--color-expiring-*` | Amber — "expiring soon" status. |
 | `--color-expired-*` | Red — "expired / invalid" status. |
-| `--font-sans` / `--font-mono` | Inter for UI, JetBrains Mono for tabular data. |
+| `--font-sans` / `--font-mono` | Inter for UI, JetBrains Mono for tabular data. Bundled through `@fontsource-variable/*`; nothing is loaded from a font CDN. |
 | `--spacing-header*`, `--container-*` | Layout rhythm and max-widths. |
 | `--animate-*` | Named keyframe animations (`fade-in`, `slide-up`, `sheet-up`). |
 
@@ -506,9 +537,9 @@ blank screen).
 ```mermaid
 graph TB
     Routes["Routes"]
-    Routes --> Public["Public routes<br/>/login /register /verify-email<br/>/reset-password /new-password"]
+    Routes --> Public["Public routes<br/>/login /register /verify-email<br/>/reset-password /new-password<br/>/legal/:documentType"]
     Routes --> Shell["Layout (app shell)"]
-    Shell --> Protected["Protected routes<br/>/dashboard /flights /aircraft<br/>/currency /licenses /credentials<br/>/reports /map /import /export<br/>/admin /help /profile"]
+    Shell --> Protected["Protected routes<br/>/dashboard /flights /aircraft<br/>/currency /licenses /credentials<br/>/reports /map /import /export<br/>/admin /help /profile<br/>/your-data"]
 
     Public -->|"isAuthenticated"| Redirect1["→ /dashboard"]
     Protected -->|"!isAuthenticated"| Redirect2["→ /login"]

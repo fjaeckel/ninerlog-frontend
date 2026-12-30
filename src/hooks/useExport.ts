@@ -1,4 +1,5 @@
 import { useAuthStore } from '../stores/authStore';
+import { announceLegalRefusal } from '../api/client';
 import { API_BASE_URL as API_BASE } from '../lib/config';
 import type { operations } from '../api/schema';
 
@@ -9,7 +10,10 @@ async function downloadFile(url: string, filename: string) {
   const res = await fetch(url, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
-  if (!res.ok) throw new Error('Export failed');
+  if (!res.ok) {
+    await announceLegalRefusal(res);
+    throw new Error('Export failed');
+  }
   const blob = await res.blob();
   const blobUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');

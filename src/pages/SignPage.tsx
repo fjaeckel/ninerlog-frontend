@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, Loader, RefreshCw, TimerOff, type LucideIcon } from 'lucide-react';
+import { LegalLinks } from '../components/legal/LegalLinks';
 import { LogoMark } from '../components/ui/Logo';
 import { usePublicSignatureInfo, useCompletePublicSignature } from '../hooks/useSignatures';
 import { SignatureCanvas, type SignatureCanvasHandle } from '../components/SignatureCanvas';
@@ -185,6 +186,8 @@ export default function SignPage() {
 
             <SignatureCanvas ref={signatureRef} onChange={setHasDrawing} />
 
+            <p className="form-helper">{t('publicPage.dataNotice')}</p>
+
             <button
               type="submit"
               disabled={complete.isPending || !signerName || !hasDrawing}
@@ -194,6 +197,8 @@ export default function SignPage() {
             </button>
           </form>
         </div>
+
+        <LegalLinks newTab />
       </div>
     </div>
   );

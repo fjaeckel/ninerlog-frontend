@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -7,12 +7,13 @@ import { useAuthStore } from '../stores/authStore';
 import { PageWrapper } from '../components/ui/PageWrapper';
 import { useAuthProviders, useLogout } from '../hooks/useAuth';
 import { useOnboardingStore } from '../stores/onboardingStore';
-import { useCurrentUser, useUpdateProfile, useChangePassword, useDeleteAccount, useDeleteAllFlights, useDeleteAllUserData } from '../hooks/useProfile';
+import { useCurrentUser, useUpdateProfile, useChangePassword, useDeleteAllFlights, useDeleteAllUserData } from '../hooks/useProfile';
 import { useNotificationPreferences, useUpdateNotificationPreferences } from '../hooks/useNotifications';
 import { useSetup2FA, useVerify2FA, useDisable2FA } from '../hooks/useTwoFactor';
 import { ThemeSwitcher } from '../components/ui/ThemeSwitcher';
 import { PasswordStrengthMeter } from '../components/ui/PasswordStrengthMeter';
 import { passwordIssue } from '../lib/passwordStrength';
+import { announceLegalRefusal } from '../api/client';
 import { API_BASE_URL as API_BASE } from '../lib/config';
 import { extractApiError, extractApiStatus } from '../lib/errors';
 import { NotificationHistory } from '../components/NotificationHistory';
@@ -23,11 +24,14 @@ import { BaselineSection } from '../components/profile/BaselineSection';
 import { FlightColumnsSection } from '../components/profile/FlightColumnsSection';
 import { SessionsSection } from '../components/profile/SessionsSection';
 import { LogbookSection } from '../components/profile/LogbookSection';
+import { DeleteAccount } from '../components/profile/DeleteAccount';
 import { HomeAirportSection } from '../components/profile/HomeAirportSection';
 import { formatTimeOfDay } from '../lib/timeOfDay';
 
 /** A maintenance action's result: the translated line plus whether it succeeded. */
 type Outcome = { text: string; ok: boolean } | null;
+
+type ProfileTab = 'preferences' | 'account' | 'notifications' | 'backups' | 'data';
 
 export default function ProfilePage() {
   const { t } = useTranslation(['settings', 'common']);
@@ -45,7 +49,6 @@ export default function ProfilePage() {
   const updateProfile = useUpdateProfile();
   const [flightTimePreferenceError, setFlightTimePreferenceError] = useState<string | null>(null);
   const changePassword = useChangePassword();
-  const deleteAccount = useDeleteAccount();
   const deleteAllFlights = useDeleteAllFlights();
   const deleteAllUserData = useDeleteAllUserData();
   const { data: notifPrefs } = useNotificationPreferences();
@@ -80,9 +83,6 @@ export default function ProfilePage() {
   const [passwordMessage, setPasswordMessage] = useState('');
 
   // Delete state
-  const [deletePassword, setDeletePassword] = useState('');
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
   const [showDeleteFlightsConfirm, setShowDeleteFlightsConfirm] = useState(false);
   const [deleteFlightsMessage, setDeleteFlightsMessage] = useState<Outcome>(null);
   const [showDeleteDataConfirm, setShowDeleteDataConfirm] = useState(false);
@@ -93,7 +93,8 @@ export default function ProfilePage() {
   const [recalcMessage, setRecalcMessage] = useState<Outcome>(null);
 
   // Tab state
-  const [activeTab, setActiveTab] = useState<'preferences' | 'account' | 'notifications' | 'backups' | 'data'>('preferences');
+  const requestedTab = (useLocation().state as { tab?: ProfileTab } | null)?.tab;
+  const [activeTab, setActiveTab] = useState<ProfileTab>(requestedTab ?? 'preferences');
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,18 +163,6 @@ export default function ProfilePage() {
     }
   };
 
-  const handleDeleteAccount = async () => {
-    setDeleteError('');
-    try {
-      await deleteAccount.mutateAsync(
-        oidcMode ? { confirmEmail: deletePassword.trim() } : { password: deletePassword }
-      );
-      navigate('/login');
-    } catch (err) {
-      setDeleteError(extractApiStatus(err) === 429 ? t('tooManyAttempts') : t('dangerZone.deleteAccountFailed'));
-    }
-  };
-
   const handleRecalculate = async () => {
     setIsRecalculating(true);
     setRecalcMessage(null);
@@ -183,7 +172,10 @@ export default function ProfilePage() {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error('Failed');
+      if (!res.ok) {
+        await announceLegalRefusal(res);
+        throw new Error('Failed');
+      }
       const data = await res.json();
       const summary = t('flightData.recalculated', { count: data.updated });
       const errors = data.errors > 0 ? ` ${t('flightData.recalculateErrors', { count: data.errors })}` : '';
@@ -707,27 +699,7 @@ export default function ProfilePage() {
               {!showDeleteDataConfirm && deleteDataMessage && <p className={`text-sm mt-2 ${deleteDataMessage.ok ? 'text-green-600' : 'text-red-600'}`}>{deleteDataMessage.text}</p>}
             </div>
 
-            {/* Delete Account */}
-            <div>
-              <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">{t('dangerZone.deleteAccountDesc')}</p>
-              {!showDeleteConfirm ? (
-                <button onClick={() => setShowDeleteConfirm(true)} className="btn-secondary text-red-700 dark:text-red-400 hover:bg-red-50 dark:bg-red-900/20 border-red-300 dark:border-red-700">{t('dangerZone.deleteAccount')}</button>
-              ) : (
-                <div className="space-y-4 p-4 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
-                  <p className="text-sm font-medium text-red-800 dark:text-red-300">{oidcMode ? t('dangerZone.deleteAccountPromptEmail') : t('dangerZone.deleteAccountPrompt')}</p>
-                  {oidcMode ? (
-                    <input type="email" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} className="input" placeholder={user?.email || ''} aria-label={t('dangerZone.confirmDeletionEmail')} />
-                  ) : (
-                    <input type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} className="input" placeholder={t('dangerZone.passwordPlaceholder')} aria-label={t('dangerZone.confirmDeletionPassword')} />
-                  )}
-                  {deleteError && <p className="text-sm text-red-600 dark:text-red-400">{deleteError}</p>}
-                  <div className="flex gap-3">
-                    <button onClick={handleDeleteAccount} disabled={!deletePassword || deleteAccount.isPending} className="btn-danger">{deleteAccount.isPending ? t('common:deleting') : t('dangerZone.deleteAccountButton')}</button>
-                    <button onClick={() => { setShowDeleteConfirm(false); setDeletePassword(''); setDeleteError(''); }} className="btn-secondary text-sm">{t('common:cancel')}</button>
-                  </div>
-                </div>
-              )}
-            </div>
+            <DeleteAccount />
           </div>
         </div>
       )}

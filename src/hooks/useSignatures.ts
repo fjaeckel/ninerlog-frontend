@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient } from '../api/client';
+import { announceLegalRefusal, apiClient } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
 import { API_BASE_URL } from '../lib/config';
 import type { components } from '../api/schema';
@@ -118,7 +118,10 @@ export const useFlightSignatureImageUrl = (flightId: string, signatureId: string
       const res = await fetch(`${API_BASE_URL}/flights/${flightId}/signatures/${signatureId}/image`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      if (!res.ok) throw new Error('Failed to load signature image');
+      if (!res.ok) {
+        await announceLegalRefusal(res);
+        throw new Error('Failed to load signature image');
+      }
       const blob = await res.blob();
       return URL.createObjectURL(blob);
     },

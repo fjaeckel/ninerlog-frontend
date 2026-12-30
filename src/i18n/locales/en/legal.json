@@ -1,0 +1,138 @@
+{
+  "documents": {
+    "terms": "Terms of service",
+    "privacy": "Privacy policy"
+  },
+  "links": {
+    "label": "Legal documents"
+  },
+  "version": "In effect since {{version}}",
+  "otherVersions": "Version",
+  "back": "Back to NinerLog",
+  "loading": "Loading…",
+  "loadFailed": "This document could not be loaded. Please try again.",
+  "notPublished": "This server has not published this document.",
+  "showFullText": "Show the full text",
+  "hideFullText": "Hide the full text",
+  "changes": {
+    "title": "What changed",
+    "since": "Compared with the version of {{previous}}",
+    "none": "The wording of this language version has not changed.",
+    "added": "New",
+    "removed": "Removed",
+    "changed": "Reworded"
+  },
+  "accept": {
+    "legend": "Terms and privacy policy",
+    "terms": "I accept the <doc>terms of service</doc>.",
+    "termsRequired": "Please accept the terms of service to continue.",
+    "privacy": "I have read the <doc>privacy policy</doc>.",
+    "privacyRequired": "Please confirm that you have read the privacy policy.",
+    "privacyNote": "This confirms that you have been informed. It is not consent to data processing and does not limit your rights."
+  },
+  "gate": {
+    "title": "Before you continue",
+    "titleUpdate": "Something has changed",
+    "intro": "Please read these documents. You can use your logbook once you have confirmed them.",
+    "introUpdate": "There is a new version since you last confirmed. Only the changes are shown here; the full text is one tap away.",
+    "versionChange": "In effect since {{version}}. You last confirmed the version of {{previous}}.",
+    "continue": "Continue to my logbook",
+    "saving": "Saving…",
+    "outdated": "A newer version has just taken effect. Please read it and confirm again.",
+    "failed": "Your confirmation could not be saved. Please try again.",
+    "decline": "I don't accept",
+    "declineHint": "You can then only export your data.",
+    "declinedTitle": "You can't use this service without accepting",
+    "declinedBody": "Still open: {{documents}}. Until you confirm, your logbook stays closed. You can export your data on this page.",
+    "review": "Review and accept",
+    "declinedMore": "Other options",
+    "unsent_one": "{{count}} Quick Log entry on this device has not been sent yet. It is not in the exports, and signing out or deleting your account removes it.",
+    "unsent_other": "{{count}} Quick Log entries on this device have not been sent yet. They are not in the exports, and signing out or deleting your account removes them."
+  },
+  "files": {
+    "title": "Attached files",
+    "intro": "These files are not part of the exports above. Download each one you want to keep.",
+    "download": "Download {{name}}",
+    "downloadShort": "Download",
+    "unnamed": "File",
+    "downloadFailed": "The file could not be downloaded. Please try again.",
+    "listFailed": "Not all attached files could be listed. Please reload the page."
+  },
+  "data": {
+    "title": "Your data",
+    "subtitle": "What is stored, where, for how long, and how to keep your own copy",
+    "copyTitle": "Keep your own copy",
+    "copyIntro": "Make a copy regularly, and always after a lot of flying. It is the only one that does not depend on this server.",
+    "colCopy": "Copy",
+    "colContains": "What is in it",
+    "colRestore": "Can it be restored?",
+    "copies": {
+      "json": {
+        "name": "Full backup (JSON)",
+        "contains": "Flights, aircraft, licences, ratings, credentials, people, custom rules and reports, change history. Attached files and instructor signatures are not included.",
+        "restore": "Yes, into any NinerLog server, including your own."
+      },
+      "cloud": {
+        "name": "Automatic backup",
+        "contains": "The same full backup, sent to storage you choose (S3, SFTP or WebDAV), daily, weekly or monthly.",
+        "restore": "Yes, like the full backup.",
+        "off": "Not switched on by the operator of this server."
+      },
+      "csv": {
+        "name": "Spreadsheet (CSV)",
+        "contains": "Your flights as a table.",
+        "restore": "Flights can be imported again, here or in other logbooks."
+      },
+      "pdf": {
+        "name": "Printable logbook (PDF)",
+        "contains": "Your flights in EASA or FAA layout, to print, sign and file.",
+        "restore": "No. It is your paper record."
+      },
+      "files": {
+        "name": "Attached files",
+        "contains": "Scans and PDFs on licences and credentials.",
+        "restore": "Download them one by one and keep the originals."
+      }
+    },
+    "goExport": "Go to export",
+    "goBackups": "Set up automatic backup",
+    "goImport": "Restore a backup",
+    "ownDuty": "You remain responsible for your flight records. If an authority asks for them, you have to be able to present them, even when this server cannot be reached.",
+    "whereTitle": "Where it is stored",
+    "whereServer": "On this server",
+    "whereServerBody": "Your account and logbook are in the database of this NinerLog server, run by its operator.",
+    "whereDevice": "On this device",
+    "whereDeviceBody": "Your sign-in, display settings and Quick Log entries that have not been sent yet are in this browser. Signing out removes the sign-in and unsent entries. No tracking cookies are set.",
+    "whereOwn": "In storage you choose",
+    "whereOwnBody": "Only if you set up an automatic backup. The copies there belong to you, and only you can delete them.",
+    "whereOthers": "With others",
+    "whereOthersBody": "Maps are loaded from OpenStreetMap, which sees your IP address and the area shown. Emails pass through the operator's mail server. Nothing else in this app is loaded from third parties.",
+    "keepTitle": "How long it is kept",
+    "colData": "Data",
+    "colPeriod": "Kept",
+    "keep": {
+      "account": "Account: name, email address, password (only as a hash), settings, passkeys",
+      "untilAccount": "Until you delete your account",
+      "logbook": "Logbook: flights, aircraft, licences, credentials, files, people, signatures, custom rules and reports",
+      "untilDeleted": "Until you delete it or your account",
+      "history": "Strict logbook mode only: earlier versions of changed flights, and deleted flights as void records",
+      "sessions": "Signed-in devices: IP address, browser, times",
+      "sessionsPeriod": "While signed in, then {{duration}}",
+      "emails": "Record of emails sent to you: address, type, result",
+      "markers": "Marker that an entry was deleted, without its content, so your other devices delete it too",
+      "unverified": "Accounts whose email address was never confirmed",
+      "acceptances": "Which versions of the terms and privacy policy you confirmed, and when",
+      "operator": "Server logs and copies of the database made by the operator",
+      "operatorPeriod": "Set by the operator",
+      "operatorPolicy": "Set by the operator, see the <doc>privacy policy</doc>"
+    },
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "retentionFailed": "The periods of this server could not be loaded.",
+    "controlTitle": "Your control over it",
+    "controlBody": "You can see and correct everything in the app, export your logbook, download attached files one by one, and delete single entries, all flights, all data or your account at any time. \"All data\" keeps your account with its settings, custom rules and custom reports; deleting the account removes those too.",
+    "goSecurity": "Devices, data and account"
+  }
+}

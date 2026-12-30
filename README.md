@@ -97,6 +97,8 @@ src/
 | `/reports` | Reports & Charts | Protected |
 | `/map` | Route Map | Protected |
 | `/import` | CSV Import | Protected |
+| `/your-data` | What is stored, where, how long, and how to keep a copy | Protected |
+| `/legal/:documentType` | The operator's terms or privacy policy, with versions and changes | Public |
 
 ## Docker
 

@@ -850,6 +850,69 @@ export const customReportResults = {
 
 const EMPTY_PAGE = { data: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
 
+const retention = { endedSessionHours: 24, emailEventHours: 24, deletionMarkerDays: 90, unverifiedAccountDays: 31 };
+
+/** `GET /legal` of a server that publishes no documents, the default. */
+const legalOverview = { documents: [], retention };
+
+/** `GET /legal` of a server with terms and a privacy policy. */
+export const legalOverviewPublished = {
+  documents: [
+    { type: 'terms', version: '2026-06-01' },
+    { type: 'privacy', version: '2026-01-15' },
+  ],
+  retention,
+};
+
+function legalDocument(type, title) {
+  return {
+    type,
+    version: type === 'terms' ? '2026-06-01' : '2026-01-15',
+    versions: type === 'terms' ? ['2026-01-15', '2026-06-01'] : ['2026-01-15'],
+    language: 'en',
+    title,
+    markdown: `# ${title}\n\nExample text of an operator.\n\n## The service\n\nThe service is free of charge and offered **as well as we can**, without a promise that it is always available.\n\n- Export your logbook regularly.\n- Keep the originals of your documents.\n\n## Periods\n\n| Data | Kept |\n| --- | --- |\n| Logbook | Until you delete it |\n| Ended sessions | 24 hours |\n`,
+  };
+}
+
+const legalChanges = {
+  type: 'terms',
+  from: '2026-01-15',
+  to: '2026-06-01',
+  language: 'en',
+  changes: [
+    {
+      kind: 'changed',
+      section: 'The service',
+      segments: [
+        { kind: 'equal', text: 'Export your logbook' },
+        { kind: 'removed', text: ' once a year.' },
+        { kind: 'added', text: ' regularly.' },
+      ],
+    },
+    { kind: 'added', section: 'The service', segments: [{ kind: 'added', text: 'Keep the originals of your documents.' }] },
+    { kind: 'removed', section: 'Contact', segments: [{ kind: 'removed', text: 'You can also reach us by fax.' }] },
+  ],
+};
+
+/** `GET /users/me/legal` before anything is accepted. */
+export const legalStatusFirst = {
+  acceptanceRequired: true,
+  documents: [
+    { type: 'terms', version: '2026-06-01', accepted: false },
+    { type: 'privacy', version: '2026-01-15', accepted: false },
+  ],
+};
+
+/** `GET /users/me/legal` after new terms took effect. */
+export const legalStatusUpdate = {
+  acceptanceRequired: true,
+  documents: [
+    { type: 'terms', version: '2026-06-01', accepted: false, previousVersion: '2026-01-15' },
+    { type: 'privacy', version: '2026-01-15', accepted: true, acceptedAt: '2026-01-20T09:00:00Z' },
+  ],
+};
+
 const ROUTES = {
   '/users/me': user,
   '/users/me/statistics': statistics,
@@ -906,6 +969,11 @@ const ROUTES = {
   '/admin/email/deliveries': EMPTY_PAGE,
   '/admin/email/suppressions': EMPTY_PAGE,
   '/announcements': { announcements: [], hints: [] },
+  '/legal': legalOverview,
+  '/legal/terms': legalDocument('terms', 'Terms of service'),
+  '/legal/privacy': legalDocument('privacy', 'Privacy policy'),
+  '/legal/terms/changes': legalChanges,
+  '/users/me/legal': { acceptanceRequired: false, documents: [] },
   '/features': { signatures: true, backups: true, customCurrency: true },
   '/auth/providers': { providers: [] },
   '/auth/webauthn/credentials': [],

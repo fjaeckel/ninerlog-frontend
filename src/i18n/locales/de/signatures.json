@@ -90,7 +90,8 @@
     "submitting": "Wird übermittelt...",
     "signatureRequired": "Bitte zeichnen Sie eine Unterschrift, bevor Sie fortfahren.",
     "flightChanged": "Der Flug wurde geändert, nachdem diese Seite geöffnet wurde. Laden Sie neu, um vor dem Unterschreiben den aktuellen Eintrag zu sehen.",
-    "reload": "Neu laden"
+    "reload": "Neu laden",
+    "dataNotice": "Dein Name, deine Lizenznummer und deine Unterschrift werden zusammen mit dem Zeitpunkt, deiner IP-Adresse und deinem Browser im Flugbuch des Piloten gespeichert. Sie bleiben dort, solange der Pilot den Flug behält."
   },
   "audit": {
     "title": "Unterschriftsverlauf",

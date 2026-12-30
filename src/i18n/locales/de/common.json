@@ -297,7 +297,10 @@
       "registrationPrefixesValue": "{{marks}} Staatszugehörigkeitszeichen, geprüft {{reviewed}}",
       "maxSessionsPerUser": "Max. Sitzungen pro Benutzer",
       "refreshReuseGrace": "Refresh-Kulanzzeit",
-      "oidcNativeRedirect": "OIDC-Native-Weiterleitung"
+      "oidcNativeRedirect": "OIDC-Native-Weiterleitung",
+      "legalDocuments": "Rechtliche Dokumente",
+      "legalDocumentsNone": "Keine veröffentlicht",
+      "legalAcceptancePending": "Konten ohne Bestätigung"
     },
     "announcements": {
       "createTitle": "Ankündigung erstellen",

@@ -185,7 +185,7 @@ apiClient.use({
     if (newToken) retryRequest.headers.set('Authorization', `Bearer ${newToken}`);
     (retryRequest as Request & { __retried?: boolean }).__retried = true;
     try {
-      return await fetch(retryRequest);
+      return await settleError(await fetch(retryRequest));
     } catch {
       return response;
     }
@@ -205,37 +205,63 @@ export function httpStatusOf(error: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
-// Stamp the HTTP status onto error bodies.
+/** Fired on `window` when a request is refused because a legal document is not accepted yet. */
+export const LEGAL_ACCEPTANCE_REQUIRED_EVENT = 'ninerlog:legal-acceptance-required';
+
+/** The `code` of that refusal. The session behind it stays valid. */
+export const LEGAL_ACCEPTANCE_REQUIRED = 'legal_acceptance_required';
+
+/**
+ * Announces a refusal over a missing acceptance. Called for every response that
+ * does not pass through `apiClient`; the response body stays readable.
+ */
+export async function announceLegalRefusal(response: Response): Promise<void> {
+  if (response.status !== 403) return;
+  let body: unknown;
+  try {
+    body = await response.clone().json();
+  } catch {
+    return;
+  }
+  if ((body as { code?: unknown } | null)?.code === LEGAL_ACCEPTANCE_REQUIRED && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(LEGAL_ACCEPTANCE_REQUIRED_EVENT));
+  }
+}
+
+/** Stamps the HTTP status onto an error body and announces a missing acceptance. */
+async function settleError(response: Response): Promise<Response> {
+  if (response.ok) return response;
+  await announceLegalRefusal(response);
+
+  let body: unknown;
+  try {
+    body = await response.clone().json();
+  } catch {
+    // Non-JSON body.
+    body = undefined;
+  }
+
+  // Augment plain JSON objects only.
+  const augmented =
+    typeof body === 'object' && body !== null && !Array.isArray(body)
+      ? { ...(body as Record<string, unknown>), [HTTP_STATUS_KEY]: response.status }
+      : { [HTTP_STATUS_KEY]: response.status };
+
+  const headers = new Headers(response.headers);
+  // Remove framing and encoding headers for the replaced body.
+  headers.delete('Content-Length');
+  headers.delete('Content-Encoding');
+  headers.delete('Transfer-Encoding');
+  headers.set('Content-Type', 'application/json');
+  return new Response(JSON.stringify(augmented), {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 apiClient.use({
-  async onResponse({ response }) {
-    if (response.ok) return response;
-
-    let body: unknown;
-    try {
-      body = await response.clone().json();
-    } catch {
-      // Non-JSON body.
-      body = undefined;
-    }
-
-    // Augment plain JSON objects only.
-    const augmented =
-      typeof body === 'object' && body !== null && !Array.isArray(body)
-        ? { ...(body as Record<string, unknown>), [HTTP_STATUS_KEY]: response.status }
-        : { [HTTP_STATUS_KEY]: response.status };
-
-    const headers = new Headers(response.headers);
-    // Remove framing and encoding headers for the replaced body.
-    headers.delete('Content-Length');
-    headers.delete('Content-Encoding');
-    headers.delete('Transfer-Encoding');
-    headers.set('Content-Type', 'application/json');
-    return new Response(JSON.stringify(augmented), {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    });
-  },
+  onResponse: ({ response }) => settleError(response),
 });
 
 // ── Proactive token refresh timer ──
