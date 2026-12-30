@@ -119,6 +119,25 @@ describe('decimal logbook entry', () => {
     change(/flight time tracking method/i, 'manual');
     expect(screen.getByLabelText(/^night time/i)).toHaveValue('1.5');
   });
+  it.each([['night', /^night time/i, 'nightTime'], ['cross-country', /^cross-country time/i, 'crossCountryTime']] as const)(
+    'reset to auto empties %s time entered before switching to entered flight time', async (_name, label, field) => {
+      renderForm();
+      change(/flight time tracking method/i, 'block');
+      change(label, '45');
+      change(/flight time tracking method/i, 'manual');
+      expect(screen.getByLabelText(label)).toHaveValue('0.75');
+      fireEvent.click(screen.getByRole('button', { name: /reset to auto/i }));
+      expect(screen.getByLabelText(label)).toHaveValue('');
+      fillRequired(); change(/^total flight time/i, '1.5');
+      submit(); await waitFor(() => expect(create.mutateAsync).toHaveBeenCalledOnce());
+      expect(create.mutateAsync.mock.calls[0][0]).not.toHaveProperty(field);
+    });
+  it('keeps an invalid night time flagged after switching to Hobbs', () => {
+    renderForm();
+    change(/^night time/i, 'abc');
+    change(/flight time tracking method/i, 'hobbs');
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter whole minutes, for example 90.');
+  });
   it('shows saved night and cross-country minutes as decimal hours and saves edits in minutes', async () => {
     vi.spyOn(flights, 'useFlight').mockReturnValue({ data: {
       ...existing, flightTimeMethod: 'manual', manualTotalTime: 138, totalTime: 138,

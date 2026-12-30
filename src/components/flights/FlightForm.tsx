@@ -475,12 +475,14 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
   };
 
   const decimalNightAndCrossCountry = flightTimeMethod === 'manual' && fmt === 'decimal';
+  const isCreditField = (field: OverrideField) => field === 'picTime' || field === 'dualTime';
   const usesDurationInput = (field: OverrideField) =>
-    field === 'picTime' || field === 'dualTime' ||
-    (decimalNightAndCrossCountry && (field === 'nightTime' || field === 'crossCountryTime'));
+    isCreditField(field) || field === 'nightTime' || field === 'crossCountryTime';
+  const followsTimeDisplay = (field: OverrideField) =>
+    isCreditField(field) || (decimalNightAndCrossCountry && usesDurationInput(field));
 
   const overrideTimeHelper = (field: OverrideTimeField, autoHint: string) => {
-    if (!usesDurationInput(field)) {
+    if (!followsTimeDisplay(field)) {
       if (watch(field) !== undefined) return t('form.minutesEntered');
       if (isEditing && existingFlight && !existingFlight[`${field}Override`]) {
         return t('form.minutesAutoValue', { value: formatDuration(existingFlight[field] ?? 0, fmt) });
@@ -501,7 +503,7 @@ export default function FlightForm({ flightId, onClose }: FlightFormProps) {
         <Controller name={field} control={control} render={({ field: input }) => (
           <DurationInput id={field} value={input.value} onChange={input.onChange}
             onEmpty={() => input.onChange(undefined)} onBlur={input.onBlur} inputRef={input.ref}
-            entryFormat={fmt} decimalSeparator={decimalSeparator} invalid={!!errors[field]}
+            entryFormat={followsTimeDisplay(field) ? fmt : 'hm'} decimalSeparator={decimalSeparator} invalid={!!errors[field]}
             placeholder={t('form.autoPlaceholder')} className={cn('input', errors[field] && 'input-error')} />
         )} />
       ) : (
